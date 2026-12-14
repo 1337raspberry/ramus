@@ -1131,7 +1131,7 @@ async fn run_prefetch_download(
         .await
         .map_err(|e| format!("finalize rename: {e}"))?;
 
-    let current_id = player.current_track_id();
+    let current_id = player.current_track_key();
     let evicted = player.with_cache(|cache| {
         cache.insert(track_id.to_string(), file_path.clone(), size);
         cache.evict_if_needed(current_id.as_deref())

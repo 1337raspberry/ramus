@@ -143,16 +143,6 @@ impl AudioPlayer {
         None
     }
 
-    /// Rating key of the currently playing track (for cache eviction protection).
-    pub fn current_track_id(&self) -> Option<String> {
-        self.inner
-            .lock()
-            .state
-            .current_track
-            .as_ref()
-            .map(|t| t.rating_key.clone())
-    }
-
     /// Returns a `WarmTarget` for every lookahead-window track whose audio
     /// is already cached (LRU prefetch or permanent download), carrying its
     /// on-disk audio path and album-art thumb. Drives the prefetch worker's
