@@ -1,11 +1,8 @@
-import { useCallback, useRef } from "react";
-import { usePlaybackStore, applyUltraBlurColors } from "../stores/playbackStore";
-import { ART_SIZE, setAlbumPalette, setAlbumArtColors } from "../lib/commands";
-import { extractPalette, accentFromPalette } from "../lib/vibrantColor";
-import { extractCornerColors } from "../lib/blurArt";
-import { applyAccent } from "../lib/accent";
+import { usePlaybackStore } from "../stores/playbackStore";
+import { ART_SIZE } from "../lib/commands";
 import { useArtUrl } from "../lib/useArtUrl";
 import { useNowPlayingActions } from "../lib/useNowPlayingActions";
+import { useNowPlayingArtLoad } from "../lib/useNowPlayingArtLoad";
 import WaveformSeekBar from "./WaveformSeekBar";
 import VolumeSlider from "./VolumeSlider";
 import FlowLayout from "./FlowLayout";
@@ -77,46 +74,7 @@ export default function NowPlayingView({
   // focus mode is an instant cache hit; also keeps the compact panel
   // crisp on HiDPI displays.
   const { artSrc, artErr, setArtErr } = useArtUrl(thumb, ART_SIZE.LARGE);
-  const lastAccentThumb = useRef<string | null>(null);
-
-  const handleArtLoad = useCallback(
-    (e: React.SyntheticEvent<HTMLImageElement>) => {
-      const img = e.currentTarget;
-      if (lastAccentThumb.current === thumb) return;
-      lastAccentThumb.current = thumb;
-      const capturedThumb = thumb;
-      // Art-derived corner colours override the server-provided instant
-      // paint the moment the art decodes (spatial extraction, see
-      // lib/blurArt.ts). Independent of the palette cache below, which
-      // only feeds the accent.
-      const corners = extractCornerColors(img);
-      if (corners) {
-        applyUltraBlurColors(corners, "extracted");
-        if (track?.albumKey && capturedThumb) {
-          setAlbumArtColors(track.albumKey, capturedThumb, corners).catch(() => {});
-        }
-      }
-      // Skip extraction when a palette is already cached via getAlbumColors.
-      const existing = usePlaybackStore.getState().vibrantPalette;
-      if (existing) {
-        const [r, g, b] = accentFromPalette(existing);
-        applyAccent(r, g, b);
-        return;
-      }
-      extractPalette(img).then((palette) => {
-        if (!palette || lastAccentThumb.current !== capturedThumb) return;
-        const [r, g, b] = accentFromPalette(palette);
-        applyAccent(r, g, b);
-        // Palette feeds the accent + DB cache only; the UltraBlur corners
-        // come from the server-provided colours via getAlbumColors.
-        usePlaybackStore.setState({ vibrantPalette: palette });
-        if (track?.albumKey) {
-          setAlbumPalette(track.albumKey, palette).catch(() => {});
-        }
-      });
-    },
-    [thumb, track?.albumKey],
-  );
+  const handleArtLoad = useNowPlayingArtLoad(thumb, track?.albumKey);
 
   if (!track) return null;
 
