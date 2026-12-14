@@ -110,9 +110,10 @@ export function useLongPress({
       // Some platforms synthesize contextmenu from a touch long-press that
       // also fired the timer; the guard avoids a double-fire.
       if (longPressedRef.current) return;
-      // Disarm a hold still pending, or its timer would fire the long press
-      // a second time.
-      clear();
+      // Android's WebView sends contextmenu at its own long-press timeout
+      // (~500 ms) while the finger is still down. A touch hold still pending
+      // keeps its own duration: the timer fires the long press.
+      if (timerRef.current !== null) return;
       longPressedRef.current = true;
       onLongPress();
     },
