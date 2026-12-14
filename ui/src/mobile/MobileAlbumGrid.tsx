@@ -14,6 +14,7 @@ import MobileAlbumCard from "./MobileAlbumCard";
 import MobileFilterPanel from "./MobileFilterPanel";
 import MobileSortSheet from "./MobileSortSheet";
 import { countryToFlag } from "../lib/countryFlag";
+import { findGenreNodeById } from "../lib/genreTree";
 
 let savedGridScroll = 0;
 let savedGridKey = "";
@@ -115,15 +116,6 @@ function columnsForWidth(width: number): number {
   return Math.max(MIN_COLS, fit);
 }
 
-function findNode(nodes: GenreNode[], id: string): GenreNode | null {
-  for (const n of nodes) {
-    if (n.id === id) return n;
-    const hit = n.children ? findNode(n.children, id) : null;
-    if (hit) return hit;
-  }
-  return null;
-}
-
 interface Props {
   /** Fallback title when no genre/artist/year context is active. */
   contextLabel: string;
@@ -216,7 +208,7 @@ export default function MobileAlbumGrid({ contextLabel, onBack: onBackOverride, 
       return artists.find((a) => a.sourceId === selectedArtistId)?.name ?? "Artist";
     }
     if (selectedGenreId && selectedGenreId !== "__all__") {
-      const node = findNode(genreTree, selectedGenreId);
+      const node = findGenreNodeById(genreTree, selectedGenreId);
       if (node) return node.name;
       return selectedGenreId;
     }
@@ -275,7 +267,7 @@ export default function MobileAlbumGrid({ contextLabel, onBack: onBackOverride, 
     ];
     for (let i = 0; i < segments.length; i++) {
       const partialId = segments.slice(0, i + 1).join(GENRE_ID_SEP);
-      const node = findNode(genreTree, partialId);
+      const node = findGenreNodeById(genreTree, partialId);
       trail.push({ label: node?.name ?? segments[i], depth: i + 1, node });
     }
     return trail;
@@ -320,7 +312,7 @@ export default function MobileAlbumGrid({ contextLabel, onBack: onBackOverride, 
       if (selectedGenreId === "__all__" || !selectedGenreId) {
         store.loadAllAlbums();
       } else {
-        const node = findNode(genreTree, selectedGenreId);
+        const node = findGenreNodeById(genreTree, selectedGenreId);
         if (node) store.selectGenre(node);
       }
       return;

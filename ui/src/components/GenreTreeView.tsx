@@ -5,6 +5,7 @@ import type { GenreNode } from "../lib/types";
 import { useLibraryStore, hasActiveFilters } from "../stores/libraryStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { IconTriangleFilled, IconChevronOpenDown } from "./Icons";
+import { flattenGenreTree, type GenreTreeRow } from "../lib/genreTree";
 
 const CHEVRON_SIZE = 18;
 const CHEVRON_WIDTH = 20;
@@ -13,32 +14,7 @@ const PAD_H = 6;
 const ROW_HEIGHT = 30;
 const INDENT_DEPTH = 16;
 
-interface FlatRow {
-  node: GenreNode;
-  depth: number;
-  hasChildren: boolean;
-  isLastChild: boolean;
-  continuationMask: boolean[];
-}
-
-function flattenTree(
-  nodes: GenreNode[],
-  expanded: Set<string>,
-  depth = 0,
-  mask: boolean[] = [],
-): FlatRow[] {
-  const rows: FlatRow[] = [];
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    const hasChildren = !!node.children?.length;
-    const isLastChild = i === nodes.length - 1;
-    rows.push({ node, depth, hasChildren, isLastChild, continuationMask: mask });
-    if (hasChildren && expanded.has(node.id)) {
-      rows.push(...flattenTree(node.children!, expanded, depth + 1, [...mask, !isLastChild]));
-    }
-  }
-  return rows;
-}
+type FlatRow = GenreTreeRow;
 
 function flattenToAZ(nodes: GenreNode[]): FlatRow[] {
   const byName = new Map<string, GenreNode>();
@@ -87,7 +63,7 @@ export default function GenreTreeView() {
   const effectiveRowHeight = Math.max(12, ROW_HEIGHT + libraryPadding * 2);
 
   const rows = useMemo(
-    () => (flatGenres ? flattenToAZ(genreTree) : flattenTree(genreTree, expandedGenreIds)),
+    () => (flatGenres ? flattenToAZ(genreTree) : flattenGenreTree(genreTree, expandedGenreIds)),
     [genreTree, expandedGenreIds, flatGenres],
   );
 

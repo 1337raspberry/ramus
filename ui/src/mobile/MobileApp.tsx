@@ -15,16 +15,8 @@ import MobileNowPlaying from "./MobileNowPlaying";
 import MobileListsHub from "./MobileListsHub";
 import MobilePlaylistDetail from "./MobilePlaylistDetail";
 import GenreInfoSheet from "./GenreInfoSheet";
-import type { GenreNode, Playlist } from "../lib/types";
-
-function findNode(nodes: GenreNode[], id: string): GenreNode | null {
-  for (const n of nodes) {
-    if (n.id === id) return n;
-    const hit = n.children ? findNode(n.children, id) : null;
-    if (hit) return hit;
-  }
-  return null;
-}
+import type { Playlist } from "../lib/types";
+import { findGenreNodeById } from "../lib/genreTree";
 
 interface Props {
   onOpenSettings: () => void;
@@ -333,7 +325,7 @@ export default function MobileApp({ onOpenSettings }: Props) {
       if (!gid || gid === "__all__") {
         s.loadAllAlbums();
       } else {
-        const node = findNode(s.genreTree, gid);
+        const node = findGenreNodeById(s.genreTree, gid);
         if (node) s.selectGenre(node);
       }
       return;

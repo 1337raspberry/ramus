@@ -37,6 +37,7 @@ import {
 import { usePlaybackStore } from "./playbackStore";
 import { useConnectionStore } from "./connectionStore";
 import { useDownloadsStore } from "./downloadsStore";
+import { findGenreNodeById } from "../lib/genreTree";
 
 export type SidebarMode = "genres" | "artists" | "lists";
 
@@ -904,15 +905,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       get().loadAllAlbums();
     } else if (selectedGenreId) {
       // Re-derive the genre name from the tree and reload.
-      const findNode = (nodes: GenreNode[], id: string): GenreNode | null => {
-        for (const n of nodes) {
-          if (n.id === id) return n;
-          const found = n.children ? findNode(n.children, id) : null;
-          if (found) return found;
-        }
-        return null;
-      };
-      const node = findNode(get().genreTree, selectedGenreId);
+      const node = findGenreNodeById(get().genreTree, selectedGenreId);
       if (node) get().selectGenre(node);
     } else {
       set({ albums: [], unfilteredAlbums: [] });

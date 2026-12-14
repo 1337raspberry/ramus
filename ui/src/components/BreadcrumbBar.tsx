@@ -3,7 +3,8 @@ import { useLibraryStore } from "../stores/libraryStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { countryToFlag } from "../lib/countryFlag";
 import { genreSurfaceHandlers } from "../lib/genreSurface";
-import { GENRE_ID_SEP, type GenreNode } from "../lib/types";
+import { GENRE_ID_SEP } from "../lib/types";
+import { findGenreNodeById } from "../lib/genreTree";
 
 const FONT_SIZE = 11;
 const CRUMB_PAD_H = 0;
@@ -19,18 +20,6 @@ interface Crumb {
   onClick?: () => void;
   /** Set only for genre crumbs — enables the hover card + right-click info. */
   genreName?: string;
-}
-
-/** Walk the genre tree to find a node by its path-based id. */
-function findNodeById(nodes: GenreNode[], id: string): GenreNode | null {
-  for (const n of nodes) {
-    if (n.id === id) return n;
-    if (n.children) {
-      const found = findNodeById(n.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
 }
 
 export default function BreadcrumbBar() {
@@ -89,7 +78,7 @@ export default function BreadcrumbBar() {
     }
 
     if (flatGenres) {
-      const node = findNodeById(genreTree, selectedGenreId);
+      const node = findGenreNodeById(genreTree, selectedGenreId);
       const name = node?.name ?? selectedGenreId;
       return [
         { label: "All", onClick: selectAll },
@@ -103,7 +92,7 @@ export default function BreadcrumbBar() {
 
     for (let i = 0; i < segments.length; i++) {
       const partialId = segments.slice(0, i + 1).join(GENRE_ID_SEP);
-      const node = findNodeById(genreTree, partialId);
+      const node = findGenreNodeById(genreTree, partialId);
       const isLast = i === segments.length - 1;
 
       const name = node?.name ?? segments[i];

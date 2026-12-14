@@ -5,6 +5,7 @@ import { useGenreInfoStore } from "../stores/genreInfoStore";
 import { useLongPress } from "../lib/useLongPress";
 import { IconTriangleFilled, IconChevronOpenDown } from "../components/Icons";
 import MobileSettingsRow from "./MobileSettingsRow";
+import { flattenGenreTree, type GenreTreeRow } from "../lib/genreTree";
 
 let savedScrollTop = 0;
 
@@ -20,32 +21,7 @@ interface Props {
   onOpenSettings: () => void;
 }
 
-interface FlatRow {
-  node: GenreNode;
-  depth: number;
-  hasChildren: boolean;
-  isLastChild: boolean;
-  continuationMask: boolean[];
-}
-
-function flatten(
-  nodes: GenreNode[],
-  expanded: Set<string>,
-  depth = 0,
-  mask: boolean[] = [],
-): FlatRow[] {
-  const rows: FlatRow[] = [];
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    const hasChildren = !!node.children?.length;
-    const isLastChild = i === nodes.length - 1;
-    rows.push({ node, depth, hasChildren, isLastChild, continuationMask: mask });
-    if (hasChildren && expanded.has(node.id)) {
-      rows.push(...flatten(node.children!, expanded, depth + 1, [...mask, !isLastChild]));
-    }
-  }
-  return rows;
-}
+type FlatRow = GenreTreeRow;
 
 function MobileGenreRow({
   row,
@@ -178,7 +154,7 @@ export default function MobileGenreTree({ onOpenSettings }: Props) {
     };
   }, []);
 
-  const rows = useMemo(() => flatten(genreTree, expanded), [genreTree, expanded]);
+  const rows = useMemo(() => flattenGenreTree(genreTree, expanded), [genreTree, expanded]);
   const allExpanded = useMemo(
     () => !!genreTree.length && expanded.size >= countExpandable(genreTree),
     [genreTree, expanded],
