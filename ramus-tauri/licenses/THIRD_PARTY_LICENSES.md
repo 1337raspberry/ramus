@@ -3097,35 +3097,6 @@ DEALINGS IN THE SOFTWARE.
 ### MIT License (MIT) (variant 62)
 
 Used by:
-- `fuzzy-matcher` 0.3.7 — https://github.com/lotabout/fuzzy-matcher
-
-```
-The MIT License (MIT)
-
-Copyright (c) 2019 Jinzhou Zhang
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### MIT License (MIT) (variant 63)
-
-Used by:
 - `generic-array` 0.14.7 — https://github.com/fizyk20/generic-array.git
 
 ```
@@ -3152,7 +3123,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 64)
+### MIT License (MIT) (variant 63)
 
 Used by:
 - `getrandom` 0.2.17 — https://github.com/rust-random/getrandom
@@ -3186,7 +3157,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 65)
+### MIT License (MIT) (variant 64)
 
 Used by:
 - `getrandom` 0.3.4 — https://github.com/rust-random/getrandom
@@ -3220,7 +3191,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 66)
+### MIT License (MIT) (variant 65)
 
 Used by:
 - `getrandom` 0.4.2 — https://github.com/rust-random/getrandom
@@ -3254,7 +3225,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 67)
+### MIT License (MIT) (variant 66)
 
 Used by:
 - `getrandom` 0.1.16 — https://github.com/rust-random/getrandom
@@ -3294,7 +3265,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 68)
+### MIT License (MIT) (variant 67)
 
 Used by:
 - `ghash` 0.5.1 — https://github.com/RustCrypto/universal-hashes
@@ -3327,7 +3298,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 69)
+### MIT License (MIT) (variant 68)
 
 Used by:
 - `h2` 0.4.18 — https://github.com/hyperium/h2
@@ -3360,7 +3331,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 70)
+### MIT License (MIT) (variant 69)
 
 Used by:
 - `hash32` 0.2.1 — https://github.com/japaric/hash32
@@ -3393,7 +3364,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 71)
+### MIT License (MIT) (variant 70)
 
 Used by:
 - `hashbrown` 0.12.3 — https://github.com/rust-lang/hashbrown
@@ -3428,7 +3399,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 72)
+### MIT License (MIT) (variant 71)
 
 Used by:
 - `hashlink` 0.12.2 — https://github.com/djc/hashlink
@@ -3462,7 +3433,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 73)
+### MIT License (MIT) (variant 72)
 
 Used by:
 - `heapless` 0.7.17 — https://github.com/japaric/heapless
@@ -3495,7 +3466,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 74)
+### MIT License (MIT) (variant 73)
 
 Used by:
 - `heck` 0.4.1 — https://github.com/withoutboats/heck
@@ -3530,7 +3501,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 75)
+### MIT License (MIT) (variant 74)
 
 Used by:
 - `hex` 0.4.3 — https://github.com/KokaKiwi/rust-hex
@@ -3558,7 +3529,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 76)
+### MIT License (MIT) (variant 75)
 
 Used by:
 - `html5ever` 0.29.1 — https://github.com/servo/html5ever
@@ -3595,7 +3566,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 77)
+### MIT License (MIT) (variant 76)
 
 Used by:
 - `http` 1.4.0 — https://github.com/hyperium/http
@@ -3628,7 +3599,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 78)
+### MIT License (MIT) (variant 77)
 
 Used by:
 - `http-body` 1.0.1 — https://github.com/hyperium/http-body
@@ -3661,7 +3632,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 79)
+### MIT License (MIT) (variant 78)
 
 Used by:
 - `http-body-util` 0.1.3 — https://github.com/hyperium/http-body
@@ -3694,7 +3665,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 80)
+### MIT License (MIT) (variant 79)
 
 Used by:
 - `http-range` 0.1.5 — https://github.com/bancek/rust-http-range.git
@@ -3723,7 +3694,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 81)
+### MIT License (MIT) (variant 80)
 
 Used by:
 - `httparse` 1.10.1 — https://github.com/seanmonstar/httparse
@@ -3751,7 +3722,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 82)
+### MIT License (MIT) (variant 81)
 
 Used by:
 - `httpdate` 1.0.3 — https://github.com/pyfisch/httpdate
@@ -3778,7 +3749,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 83)
+### MIT License (MIT) (variant 82)
 
 Used by:
 - `hyper` 1.9.0 — https://github.com/hyperium/hyper
@@ -3805,7 +3776,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 84)
+### MIT License (MIT) (variant 83)
 
 Used by:
 - `hyper-rustls` 0.27.7 — https://github.com/rustls/hyper-rustls
@@ -3839,7 +3810,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 85)
+### MIT License (MIT) (variant 84)
 
 Used by:
 - `hyper-util` 0.1.20 — https://github.com/hyperium/hyper-util
@@ -3866,7 +3837,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 86)
+### MIT License (MIT) (variant 85)
 
 Used by:
 - `ico` 0.6.0 — https://github.com/mdsteele/rust-ico
@@ -3895,7 +3866,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 87)
+### MIT License (MIT) (variant 86)
 
 Used by:
 - `ident_case` 1.0.1 — https://github.com/TedDriggs/ident_case
@@ -3922,7 +3893,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 88)
+### MIT License (MIT) (variant 87)
 
 Used by:
 - `idna` 1.1.0 — https://github.com/servo/rust-url/
@@ -3957,7 +3928,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 89)
+### MIT License (MIT) (variant 88)
 
 Used by:
 - `idna_adapter` 1.2.1 — https://github.com/hsivonen/idna_adapter
@@ -3990,7 +3961,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 90)
+### MIT License (MIT) (variant 89)
 
 Used by:
 - `indexmap` 1.9.3 — https://github.com/bluss/indexmap
@@ -4024,7 +3995,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 91)
+### MIT License (MIT) (variant 90)
 
 Used by:
 - `infer` 0.22.0 — https://github.com/bojand/infer
@@ -4053,7 +4024,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 92)
+### MIT License (MIT) (variant 91)
 
 Used by:
 - `inout` 0.1.4 — https://github.com/RustCrypto/utils
@@ -4087,7 +4058,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 93)
+### MIT License (MIT) (variant 92)
 
 Used by:
 - `ipnet` 2.12.0 — https://github.com/krisprice/ipnet
@@ -4102,7 +4073,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 94)
+### MIT License (MIT) (variant 93)
 
 Used by:
 - `iri-string` 0.7.12 — https://github.com/lo48576/iri-string
@@ -4135,7 +4106,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 95)
+### MIT License (MIT) (variant 94)
 
 Used by:
 - `is-docker` 0.2.0 — https://github.com/TheLarkInn/is-docker
@@ -4165,7 +4136,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 96)
+### MIT License (MIT) (variant 95)
 
 Used by:
 - `javascriptcore-rs` 1.1.2 — https://github.com/tauri-apps/javascriptcore-rs
@@ -4195,7 +4166,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 97)
+### MIT License (MIT) (variant 96)
 
 Used by:
 - `javascriptcore-rs-sys` 1.1.1 — https://github.com/tauri-apps/javascriptcore-rs
@@ -4226,7 +4197,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 98)
+### MIT License (MIT) (variant 97)
 
 Used by:
 - `jni` 0.21.1 — https://github.com/jni-rs/jni-rs
@@ -4255,7 +4226,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 99)
+### MIT License (MIT) (variant 98)
 
 Used by:
 - `jni-sys` 0.3.1 — https://github.com/jni-rs/jni-sys
@@ -4283,7 +4254,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 100)
+### MIT License (MIT) (variant 99)
 
 Used by:
 - `json-patch` 4.2.0 — https://github.com/idubrov/json-patch
@@ -4312,7 +4283,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 101)
+### MIT License (MIT) (variant 100)
 
 Used by:
 - `jsonptr` 0.7.1 — https://github.com/chanced/jsonptr
@@ -4341,7 +4312,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 102)
+### MIT License (MIT) (variant 101)
 
 Used by:
 - `keyboard-types` 0.8.3 — https://github.com/rust-windowing/keyboard-types
@@ -4368,7 +4339,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 103)
+### MIT License (MIT) (variant 102)
 
 Used by:
 - `lazy_static` 1.5.0 — https://github.com/rust-lang-nursery/lazy-static.rs
@@ -4401,7 +4372,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 104)
+### MIT License (MIT) (variant 103)
 
 Used by:
 - `libc` 0.2.184 — https://github.com/rust-lang/libc
@@ -4434,7 +4405,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 105)
+### MIT License (MIT) (variant 104)
 
 Used by:
 - `libredox` 0.1.15 — https://gitlab.redox-os.org/redox-os/libredox.git
@@ -4463,7 +4434,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 106)
+### MIT License (MIT) (variant 105)
 
 Used by:
 - `libsqlite3-sys` 0.39.1 — https://github.com/rusqlite/rusqlite
@@ -4491,14 +4462,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 107)
+### MIT License (MIT) (variant 106)
 
 Used by:
 - `lock_api` 0.4.14 — https://github.com/Amanieu/parking_lot
 - `parking_lot` 0.12.5 — https://github.com/Amanieu/parking_lot
 - `parking_lot_core` 0.9.12 — https://github.com/Amanieu/parking_lot
 - `rustc_version` 0.4.1 — https://github.com/djc/rustc-version-rs
-- `thread_local` 1.1.9 — https://github.com/Amanieu/thread_local-rs
 
 ```
 Copyright (c) 2016 The Rust Project Developers
@@ -4528,7 +4498,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 108)
+### MIT License (MIT) (variant 107)
 
 Used by:
 - `matches` 0.1.10 — https://github.com/SimonSapin/rust-std-candidates
@@ -4561,7 +4531,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 109)
+### MIT License (MIT) (variant 108)
 
 Used by:
 - `memoffset` 0.9.1 — https://github.com/Gilnaa/memoffset
@@ -4588,7 +4558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 110)
+### MIT License (MIT) (variant 109)
 
 Used by:
 - `mime` 0.3.17 — https://github.com/hyperium/mime
@@ -4615,7 +4585,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 111)
+### MIT License (MIT) (variant 110)
 
 Used by:
 - `miniz_oxide` 0.8.9 — https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide
@@ -4647,7 +4617,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 112)
+### MIT License (MIT) (variant 111)
 
 Used by:
 - `mio` 1.2.0 — https://github.com/tokio-rs/mio
@@ -4674,7 +4644,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 113)
+### MIT License (MIT) (variant 112)
 
 Used by:
 - `muda` 0.20.0 — https://github.com/tauri-apps/muda
@@ -4703,7 +4673,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 114)
+### MIT License (MIT) (variant 113)
 
 Used by:
 - `new_debug_unreachable` 1.0.6 — https://github.com/mbrubeck/rust-debug-unreachable
@@ -4736,7 +4706,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 115)
+### MIT License (MIT) (variant 114)
 
 Used by:
 - `nodrop` 0.1.14 — https://github.com/bluss/arrayvec
@@ -4769,7 +4739,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 116)
+### MIT License (MIT) (variant 115)
 
 Used by:
 - `num-conv` 0.2.1 — https://github.com/jhpratt/num-conv
@@ -4796,7 +4766,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 117)
+### MIT License (MIT) (variant 116)
 
 Used by:
 - `objc` 0.2.7 — http://github.com/SSheldon/rust-objc
@@ -4825,7 +4795,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 118)
+### MIT License (MIT) (variant 117)
 
 Used by:
 - `opaque-debug` 0.3.1 — https://github.com/RustCrypto/utils
@@ -4858,7 +4828,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 119)
+### MIT License (MIT) (variant 118)
 
 Used by:
 - `open` 5.3.3 — https://github.com/Byron/open-rs
@@ -4891,7 +4861,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 120)
+### MIT License (MIT) (variant 119)
 
 Used by:
 - `phf` 0.11.3 — https://github.com/rust-phf/rust-phf
@@ -4927,7 +4897,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 121)
+### MIT License (MIT) (variant 120)
 
 Used by:
 - `plist` 1.10.0 — https://github.com/ebarnard/rust-plist/
@@ -4954,7 +4924,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 122)
+### MIT License (MIT) (variant 121)
 
 Used by:
 - `png` 0.18.1 — https://github.com/image-rs/image-png
@@ -4987,7 +4957,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 123)
+### MIT License (MIT) (variant 122)
 
 Used by:
 - `polyval` 0.6.2 — https://github.com/RustCrypto/universal-hashes
@@ -5020,7 +4990,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 124)
+### MIT License (MIT) (variant 123)
 
 Used by:
 - `postcard` 1.1.3 — https://github.com/jamesmunns/postcard
@@ -5053,7 +5023,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 125)
+### MIT License (MIT) (variant 124)
 
 Used by:
 - `powerfmt` 0.2.0 — https://github.com/jhpratt/powerfmt
@@ -5080,7 +5050,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 126)
+### MIT License (MIT) (variant 125)
 
 Used by:
 - `ppv-lite86` 0.2.21 — https://github.com/cryptocorrosion/cryptocorrosion
@@ -5113,7 +5083,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 127)
+### MIT License (MIT) (variant 126)
 
 Used by:
 - `precomputed-hash` 0.1.1 — https://github.com/emilio/precomputed-hash
@@ -5142,7 +5112,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 128)
+### MIT License (MIT) (variant 127)
 
 Used by:
 - `proc-macro-error` 1.0.4 — https://gitlab.com/CreepySkeleton/proc-macro-error
@@ -5172,7 +5142,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 129)
+### MIT License (MIT) (variant 128)
 
 Used by:
 - `proc-macro-hack` 0.5.20+deprecated — https://github.com/dtolnay/proc-macro-hack
@@ -5205,7 +5175,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 130)
+### MIT License (MIT) (variant 129)
 
 Used by:
 - `quick-xml` 0.41.0 — https://github.com/tafia/quick-xml
@@ -5236,7 +5206,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 131)
+### MIT License (MIT) (variant 130)
 
 Used by:
 - `rand_hc` 0.2.0 — https://github.com/rust-random/rand
@@ -5269,7 +5239,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 132)
+### MIT License (MIT) (variant 131)
 
 Used by:
 - `rand_pcg` 0.2.1 — https://github.com/rust-random/rand
@@ -5303,7 +5273,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 133)
+### MIT License (MIT) (variant 132)
 
 Used by:
 - `raw-window-handle` 0.6.2 — https://github.com/rust-windowing/raw-window-handle
@@ -5332,7 +5302,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 134)
+### MIT License (MIT) (variant 133)
 
 Used by:
 - `redox_syscall` 0.5.18 — https://gitlab.redox-os.org/redox-os/syscall
@@ -5362,7 +5332,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 135)
+### MIT License (MIT) (variant 134)
 
 Used by:
 - `redox_users` 0.4.6 — https://gitlab.redox-os.org/redox-os/users
@@ -5392,7 +5362,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 136)
+### MIT License (MIT) (variant 135)
 
 Used by:
 - `reqwest` 0.12.28 — https://github.com/seanmonstar/reqwest
@@ -5419,7 +5389,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 137)
+### MIT License (MIT) (variant 136)
 
 Used by:
 - `reqwest` 0.13.2 — https://github.com/seanmonstar/reqwest
@@ -5446,7 +5416,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 138)
+### MIT License (MIT) (variant 137)
 
 Used by:
 - `rustls-pki-types` 1.14.0 — https://github.com/rustls/pki-types
@@ -5479,7 +5449,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 139)
+### MIT License (MIT) (variant 138)
 
 Used by:
 - `same-file` 1.0.6 — https://github.com/BurntSushi/same-file
@@ -5509,7 +5479,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 140)
+### MIT License (MIT) (variant 139)
 
 Used by:
 - `schemars` 0.8.22 — https://github.com/GREsau/schemars
@@ -5539,7 +5509,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 141)
+### MIT License (MIT) (variant 140)
 
 Used by:
 - `scopeguard` 1.2.0 — https://github.com/bluss/scopeguard
@@ -5572,7 +5542,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 142)
+### MIT License (MIT) (variant 141)
 
 Used by:
 - `serde_urlencoded` 0.7.1 — https://github.com/nox/serde_urlencoded
@@ -5605,7 +5575,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 143)
+### MIT License (MIT) (variant 142)
 
 Used by:
 - `serde_with` 3.18.0 — https://github.com/jonasbb/serde_with/
@@ -5639,7 +5609,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 144)
+### MIT License (MIT) (variant 143)
 
 Used by:
 - `serialize-to-javascript` 0.1.2 — https://github.com/chippers/serialize-to-javascript
@@ -5669,7 +5639,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 145)
+### MIT License (MIT) (variant 144)
 
 Used by:
 - `sha2` 0.10.9 — https://github.com/RustCrypto/hashes
@@ -5704,7 +5674,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 146)
+### MIT License (MIT) (variant 145)
 
 Used by:
 - `shlex` 1.3.0 — https://github.com/comex/rust-shlex
@@ -5733,7 +5703,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 147)
+### MIT License (MIT) (variant 146)
 
 Used by:
 - `signal-hook-registry` 1.4.8 — https://github.com/vorner/signal-hook
@@ -5766,7 +5736,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 148)
+### MIT License (MIT) (variant 147)
 
 Used by:
 - `simd-adler32` 0.3.9 — https://github.com/mcountryman/simd-adler32
@@ -5795,7 +5765,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 149)
+### MIT License (MIT) (variant 148)
 
 Used by:
 - `slab` 0.4.12 — https://github.com/tokio-rs/slab
@@ -5828,7 +5798,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 150)
+### MIT License (MIT) (variant 149)
 
 Used by:
 - `smallvec` 1.15.1 — https://github.com/servo/rust-smallvec
@@ -5861,7 +5831,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 151)
+### MIT License (MIT) (variant 150)
 
 Used by:
 - `softbuffer` 0.4.8 — https://github.com/rust-windowing/softbuffer
@@ -5888,7 +5858,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 152)
+### MIT License (MIT) (variant 151)
 
 Used by:
 - `souvlaki` 0.8.3 — https://github.com/Sinono3/souvlaki
@@ -5917,7 +5887,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 153)
+### MIT License (MIT) (variant 152)
 
 Used by:
 - `spin` 0.9.9 — https://github.com/mvdnes/spin-rs.git
@@ -5946,7 +5916,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 154)
+### MIT License (MIT) (variant 153)
 
 Used by:
 - `sqlite-wasm-rs` 0.6.2 — https://github.com/Spxg/sqlite-wasm-rs
@@ -5975,7 +5945,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 155)
+### MIT License (MIT) (variant 154)
 
 Used by:
 - `stable_deref_trait` 1.2.1 — https://github.com/storyyeller/stable_deref_trait
@@ -6008,7 +5978,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 156)
+### MIT License (MIT) (variant 155)
 
 Used by:
 - `static_vcruntime` 3.0.0 — https://github.com/ChrisDenton/static_vcruntime
@@ -6025,7 +5995,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 157)
+### MIT License (MIT) (variant 156)
 
 Used by:
 - `strsim` 0.11.1 — https://github.com/rapidfuzz/strsim-rs
@@ -6056,7 +6026,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 158)
+### MIT License (MIT) (variant 157)
 
 Used by:
 - `swift-rs` 1.0.9 — https://github.com/Brendonovich/swift-rs
@@ -6083,7 +6053,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 159)
+### MIT License (MIT) (variant 158)
 
 Used by:
 - `synstructure` 0.13.2 — https://github.com/mystor/synstructure
@@ -6098,7 +6068,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 160)
+### MIT License (MIT) (variant 159)
 
 Used by:
 - `tao-macros` 0.1.4 — https://github.com/tauri-apps/tao
@@ -6127,7 +6097,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 161)
+### MIT License (MIT) (variant 160)
 
 Used by:
 - `tauri` 2.12.5 — https://github.com/tauri-apps/tauri
@@ -6162,7 +6132,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 162)
+### MIT License (MIT) (variant 161)
 
 Used by:
 - `tauri-winres` 0.3.5 — https://github.com/tauri-apps/winres
@@ -6198,7 +6168,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 163)
+### MIT License (MIT) (variant 162)
 
 Used by:
 - `tempfile` 3.27.0 — https://github.com/Stebalien/tempfile
@@ -6231,7 +6201,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 164)
+### MIT License (MIT) (variant 163)
 
 Used by:
 - `time` 0.3.47 — https://github.com/time-rs/time
@@ -6260,7 +6230,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 165)
+### MIT License (MIT) (variant 164)
 
 Used by:
 - `tokio` 1.51.6 — https://github.com/tokio-rs/tokio
@@ -6290,7 +6260,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 166)
+### MIT License (MIT) (variant 165)
 
 Used by:
 - `tokio-macros` 2.7.0 — https://github.com/tokio-rs/tokio
@@ -6320,7 +6290,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 167)
+### MIT License (MIT) (variant 166)
 
 Used by:
 - `tokio-rustls` 0.26.4 — https://github.com/rustls/tokio-rustls
@@ -6353,7 +6323,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 168)
+### MIT License (MIT) (variant 167)
 
 Used by:
 - `tower` 0.5.3 — https://github.com/tower-rs/tower
@@ -6388,7 +6358,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 169)
+### MIT License (MIT) (variant 168)
 
 Used by:
 - `tower-http` 0.6.8 — https://github.com/tower-rs/tower-http
@@ -6421,7 +6391,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 170)
+### MIT License (MIT) (variant 169)
 
 Used by:
 - `tracing` 0.1.44 — https://github.com/tokio-rs/tracing
@@ -6456,7 +6426,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 171)
+### MIT License (MIT) (variant 170)
 
 Used by:
 - `try-lock` 0.2.5 — https://github.com/seanmonstar/try-lock
@@ -6484,7 +6454,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 172)
+### MIT License (MIT) (variant 171)
 
 Used by:
 - `typenum` 1.19.0 — https://github.com/paholg/typenum
@@ -6513,7 +6483,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 173)
+### MIT License (MIT) (variant 172)
 
 Used by:
 - `uds_windows` 1.2.1 — https://github.com/haraldh/rust_uds_windows
@@ -6542,7 +6512,7 @@ MIT License
     SOFTWARE
 ```
 
-### MIT License (MIT) (variant 174)
+### MIT License (MIT) (variant 173)
 
 Used by:
 - `universal-hash` 0.5.1 — https://github.com/RustCrypto/traits
@@ -6575,7 +6545,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 175)
+### MIT License (MIT) (variant 174)
 
 Used by:
 - `urlpattern` 0.6.0 — https://github.com/denoland/rust-urlpattern
@@ -6604,7 +6574,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 176)
+### MIT License (MIT) (variant 175)
 
 Used by:
 - `utf8_iter` 1.0.4 — https://github.com/hsivonen/utf8_iter
@@ -6637,7 +6607,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 177)
+### MIT License (MIT) (variant 176)
 
 Used by:
 - `utf8parse` 0.2.2 — https://github.com/alacritty/vte
@@ -6670,7 +6640,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 178)
+### MIT License (MIT) (variant 177)
 
 Used by:
 - `uuid` 1.23.0 — https://github.com/uuid-rs/uuid
@@ -6704,7 +6674,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 179)
+### MIT License (MIT) (variant 178)
 
 Used by:
 - `vcpkg` 0.2.15 — https://github.com/mcgoo/vcpkg-rs
@@ -6737,7 +6707,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 180)
+### MIT License (MIT) (variant 179)
 
 Used by:
 - `version-compare` 0.2.1 — https://gitlab.com/timvisee/version-compare
@@ -6764,7 +6734,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 181)
+### MIT License (MIT) (variant 180)
 
 Used by:
 - `version_check` 0.9.5 — https://github.com/SergioBenitez/version_check
@@ -6791,7 +6761,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 182)
+### MIT License (MIT) (variant 181)
 
 Used by:
 - `vswhom` 0.1.0 — https://github.com/nabijaczleweli/vswhom.rs
@@ -6821,7 +6791,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 183)
+### MIT License (MIT) (variant 182)
 
 Used by:
 - `want` 0.3.1 — https://github.com/seanmonstar/want
@@ -6848,7 +6818,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 184)
+### MIT License (MIT) (variant 183)
 
 Used by:
 - `web-time` 1.1.0 — https://github.com/daxpedda/web-time
@@ -6877,7 +6847,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 185)
+### MIT License (MIT) (variant 184)
 
 Used by:
 - `webkit2gtk` 2.0.2 — https://github.com/tauri-apps/webkit2gtk-rs
@@ -6905,7 +6875,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 186)
+### MIT License (MIT) (variant 185)
 
 Used by:
 - `webkit2gtk-sys` 2.0.2 — https://github.com/tauri-apps/webkit2gtk-rs
@@ -6931,7 +6901,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 187)
+### MIT License (MIT) (variant 186)
 
 Used by:
 - `winapi` 0.3.9 — https://github.com/retep998/winapi-rs
@@ -6958,7 +6928,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 188)
+### MIT License (MIT) (variant 187)
 
 Used by:
 - `window-vibrancy` 0.8.1 — https://github.com/tauri-apps/tauri-plugin-vibrancy
@@ -6987,7 +6957,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 189)
+### MIT License (MIT) (variant 188)
 
 Used by:
 - `winnow` 0.5.40 — https://github.com/winnow-rs/winnow
@@ -7015,7 +6985,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 190)
+### MIT License (MIT) (variant 189)
 
 Used by:
 - `winreg` 0.55.0 — https://github.com/gentoo90/winreg-rs
@@ -7042,7 +7012,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 191)
+### MIT License (MIT) (variant 190)
 
 Used by:
 - `wry` 0.57.1 — https://github.com/tauri-apps/wry
@@ -7071,7 +7041,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 192)
+### MIT License (MIT) (variant 191)
 
 Used by:
 - `zbus` 5.14.0 — https://github.com/z-galaxy/zbus/
@@ -7108,7 +7078,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 193)
+### MIT License (MIT) (variant 192)
 
 Used by:
 - `zerocopy` 0.8.48 — https://github.com/google/zerocopy
@@ -7141,7 +7111,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### MIT License (MIT) (variant 194)
+### MIT License (MIT) (variant 193)
 
 Used by:
 - `zeroize` 1.8.2 — https://github.com/RustCrypto/utils

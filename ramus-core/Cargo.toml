@@ -20,7 +20,6 @@ aes-gcm = "0.10"
 sha2 = "0.10"
 directories = "5"
 rand = "0.8"
-fuzzy-matcher = "0.3"
 strsim = "0.11"
 rusqlite = { version = "0.41", features = ["bundled", "column_decltype"] }
 # Plex Companion players answer in XML (timelines, `/resources`).
