@@ -323,11 +323,7 @@ pub async fn clear_audio_cache(state: State<'_, AppState>) -> CmdResult<()> {
     // Delete the audio files and their `.wave` / `.lyrics` sidecars, the
     // same set the eviction and remove paths clean up.
     for path in paths {
-        let wave = super::downloads::waveform_sidecar_path(&path);
-        let lyrics = super::downloads::lyrics_sidecar_path(&path);
-        let _ = tokio::fs::remove_file(&path).await;
-        let _ = tokio::fs::remove_file(&wave).await;
-        let _ = tokio::fs::remove_file(&lyrics).await;
+        super::downloads::remove_audio_and_sidecars(&path).await;
     }
 
     Ok(())

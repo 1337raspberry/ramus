@@ -1116,11 +1116,7 @@ async fn run_prefetch_download(
         cache.evict_if_needed(current_id.as_deref())
     });
     for path in evicted {
-        let wave = crate::commands::downloads::waveform_sidecar_path(&path);
-        let lyrics = crate::commands::downloads::lyrics_sidecar_path(&path);
-        let _ = tokio::fs::remove_file(&path).await;
-        let _ = tokio::fs::remove_file(&wave).await;
-        let _ = tokio::fs::remove_file(&lyrics).await;
+        crate::commands::downloads::remove_audio_and_sidecars(&path).await;
     }
 
     log::debug!("prefetch: cached {track_id} ({size} bytes)");

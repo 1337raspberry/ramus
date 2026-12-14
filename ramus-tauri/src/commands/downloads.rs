@@ -78,6 +78,14 @@ pub fn lyrics_sidecar_path(audio_path: &Path) -> PathBuf {
     PathBuf::from(s)
 }
 
+/// Deletes an audio file and its `.wave` and `.lyrics` sidecars, ignoring
+/// files that are already gone.
+pub async fn remove_audio_and_sidecars(audio_path: &Path) {
+    let _ = tokio::fs::remove_file(audio_path).await;
+    let _ = tokio::fs::remove_file(waveform_sidecar_path(audio_path)).await;
+    let _ = tokio::fs::remove_file(lyrics_sidecar_path(audio_path)).await;
+}
+
 /// Serialise a found `LyricsResult` next to its audio file. Best-effort.
 pub async fn write_lyrics_sidecar(audio_path: &Path, result: &LyricsResult) {
     if let Ok(bytes) = postcard::to_stdvec(result) {
@@ -364,11 +372,7 @@ pub async fn remove_download(
     let path = with_cache(&state, |cache| cache.remove_download(&rating_key))?;
     state.player.unregister_persistent_download(&rating_key);
     if let Some(p) = path {
-        let _ = tokio::fs::remove_file(PathBuf::from(&p)).await;
-        let wave = waveform_sidecar_path(std::path::Path::new(&p));
-        let _ = tokio::fs::remove_file(wave).await;
-        let lyrics = lyrics_sidecar_path(std::path::Path::new(&p));
-        let _ = tokio::fs::remove_file(lyrics).await;
+        remove_audio_and_sidecars(Path::new(&p)).await;
     }
     recompute_image_pins(&state);
     emit_downloads_changed(&app);
@@ -394,11 +398,7 @@ pub async fn remove_album_downloads(
         }
     }
     for p in &paths {
-        let _ = tokio::fs::remove_file(PathBuf::from(p)).await;
-        let wave = waveform_sidecar_path(std::path::Path::new(p));
-        let _ = tokio::fs::remove_file(wave).await;
-        let lyrics = lyrics_sidecar_path(std::path::Path::new(p));
-        let _ = tokio::fs::remove_file(lyrics).await;
+        remove_audio_and_sidecars(Path::new(p)).await;
     }
     recompute_image_pins(&state);
     emit_downloads_changed(&app);
@@ -412,11 +412,7 @@ pub async fn remove_all_downloads(app: AppHandle, state: State<'_, AppState>) ->
         .player
         .rehydrate_persistent_cache(std::collections::HashMap::new());
     for p in &paths {
-        let _ = tokio::fs::remove_file(PathBuf::from(p)).await;
-        let wave = waveform_sidecar_path(std::path::Path::new(p));
-        let _ = tokio::fs::remove_file(wave).await;
-        let lyrics = lyrics_sidecar_path(std::path::Path::new(p));
-        let _ = tokio::fs::remove_file(lyrics).await;
+        remove_audio_and_sidecars(Path::new(p)).await;
     }
     recompute_image_pins(&state);
     emit_downloads_changed(&app);
