@@ -21,6 +21,7 @@ import {
   IconFire,
 } from "./Icons";
 import FlowLayout from "./FlowLayout";
+import { trackPopularity } from "../lib/trackPopularity";
 
 export default function AlbumDetailView() {
   const album = useLibraryStore((s) => s.detailAlbum);
@@ -98,28 +99,7 @@ export default function AlbumDetailView() {
 
   const hasMultipleDiscs = tracks.some((t) => (t.discNumber ?? 1) > 1);
 
-  const hotTrackKeys = new Set<string>();
-  const chartWidths = new Map<string, number>();
-  {
-    const n = tracks.length;
-    if (popularityDisplay === "hot") {
-      const maxHot = n <= 2 ? 0 : n <= 3 ? 1 : n <= 4 ? 2 : n <= 8 ? 3 : n <= 12 ? 4 : 5;
-      if (maxHot > 0) {
-        const sorted = tracks
-          .filter((t) => (t.ratingCount ?? 0) >= 2000)
-          .sort((a, b) => (b.ratingCount ?? 0) - (a.ratingCount ?? 0))
-          .slice(0, maxHot);
-        for (const t of sorted) hotTrackKeys.add(t.ratingKey);
-      }
-    } else if (popularityDisplay === "chart") {
-      const max = tracks.reduce((m, t) => Math.max(m, t.ratingCount ?? 0), 0);
-      if (max > 0) {
-        for (const t of tracks) {
-          chartWidths.set(t.ratingKey, Math.max(1, ((t.ratingCount ?? 0) / max) * 100));
-        }
-      }
-    }
-  }
+  const { hotTrackKeys, chartWidths } = trackPopularity(tracks, popularityDisplay);
 
   // Offline-mode gate: tracks the user doesn't have locally can't be
   // played. Subscribe to the relevant selectors up here instead of inside

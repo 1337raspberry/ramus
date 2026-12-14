@@ -23,6 +23,7 @@ import { useDownloadsStore } from "../stores/downloadsStore";
 import { useSettingsStore } from "../stores/settingsStore";
 import { useGenreInfoStore } from "../stores/genreInfoStore";
 import { useConnectionStatus } from "../lib/useConnectionStatus";
+import { trackPopularity } from "../lib/trackPopularity";
 
 /**
  * Album detail: hero art + artist/year/genres, then track list. Reuses the
@@ -110,28 +111,7 @@ export default function MobileAlbumDetail() {
   const totalMinutes = Math.round(tracks.reduce((s, t) => s + t.duration, 0) / 60);
   const hasMultipleDiscs = tracks.some((t) => (t.discNumber ?? 1) > 1);
 
-  const hotTrackKeys = new Set<string>();
-  const chartWidths = new Map<string, number>();
-  {
-    const n = tracks.length;
-    if (popularityDisplay === "hot") {
-      const maxHot = n <= 2 ? 0 : n <= 3 ? 1 : n <= 4 ? 2 : n <= 8 ? 3 : n <= 12 ? 4 : 5;
-      if (maxHot > 0) {
-        const sorted = tracks
-          .filter((t) => (t.ratingCount ?? 0) >= 2000)
-          .sort((a, b) => (b.ratingCount ?? 0) - (a.ratingCount ?? 0))
-          .slice(0, maxHot);
-        for (const t of sorted) hotTrackKeys.add(t.ratingKey);
-      }
-    } else if (popularityDisplay === "chart") {
-      const max = tracks.reduce((m, t) => Math.max(m, t.ratingCount ?? 0), 0);
-      if (max > 0) {
-        for (const t of tracks) {
-          chartWidths.set(t.ratingKey, Math.max(1, ((t.ratingCount ?? 0) / max) * 100));
-        }
-      }
-    }
-  }
+  const { hotTrackKeys, chartWidths } = trackPopularity(tracks, popularityDisplay);
 
   return (
     <div className="mobile-screen">
