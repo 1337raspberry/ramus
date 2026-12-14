@@ -1013,7 +1013,7 @@ Used by:
 - `ordered-stream` 0.2.0 — https://github.com/danieldg/ordered-stream
 - `parking` 2.2.1 — https://github.com/smol-rs/parking
 - `pathdiff` 0.2.3 — https://github.com/Manishearth/pathdiff
-- `pin-project-lite` 0.2.17 — https://github.com/taiki-e/pin-project-lite
+- `pin-project-lite` 0.2.19 — https://github.com/taiki-e/pin-project-lite
 - `piper` 0.2.5 — https://github.com/smol-rs/piper
 - `polling` 3.11.0 — https://github.com/smol-rs/polling
 - `portable-atomic` 1.13.1 — https://github.com/taiki-e/portable-atomic
@@ -1032,7 +1032,7 @@ Used by:
 - `serde_core` 1.0.228 — https://github.com/serde-rs/serde
 - `serde_derive` 1.0.228 — https://github.com/serde-rs/serde
 - `serde_derive_internals` 0.29.1 — https://github.com/serde-rs/serde
-- `serde_json` 1.0.149 — https://github.com/serde-rs/json
+- `serde_json` 1.0.157 — https://github.com/serde-rs/json
 - `serde_repr` 0.1.20 — https://github.com/dtolnay/serde-repr
 - `servo_arc` 0.2.0 — https://github.com/servo/servo
 - `servo_arc` 0.4.3 — https://github.com/servo/stylo
@@ -2068,7 +2068,7 @@ THE SOFTWARE.
 ### MIT License (MIT) (variant 29)
 
 Used by:
-- `cookie` 0.18.1 — https://github.com/SergioBenitez/cookie-rs
+- `cookie` 0.18.4 — https://github.com/SergioBenitez/cookie-rs
 
 ```
 Copyright (c) 2017 Sergio Benitez
