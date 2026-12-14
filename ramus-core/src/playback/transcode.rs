@@ -102,19 +102,9 @@ pub fn build_transcode_download_url(
     let base = server_url.as_str().trim_end_matches('/');
     let endpoint = "/audio/:/transcode/universal/start";
 
-    // Device value mirrors what `plex::client::PlexClient::device()` would
-    // return — server uses it for dashboard labels.
-    let device = if cfg!(target_os = "macos") {
-        "macOS"
-    } else if cfg!(target_os = "windows") {
-        "Windows"
-    } else if cfg!(target_os = "ios") {
-        "iOS"
-    } else if cfg!(target_os = "android") {
-        "Android"
-    } else {
-        "Linux"
-    };
+    // The OS name (`PlexClient::platform()`), which the server shows as the
+    // device label on its dashboard.
+    let device = crate::plex::client::PlexClient::platform();
 
     // Param order, encoding, and identity-param set mirror what other
     // single-file Opus clients send. Notable choices:
