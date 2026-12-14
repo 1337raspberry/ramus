@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::params;
 
 use super::db::{CacheDatabase, CacheError};
+use super::tags::{COLLECTIONS, GENRES};
 
 impl CacheDatabase {
     /// Batch upsert genres and album ↔ genre links. `items` is `(album_id, genre_names)`.
@@ -10,75 +11,22 @@ impl CacheDatabase {
         &self,
         items: &[(i64, Vec<String>)],
     ) -> Result<(), CacheError> {
-        let conn = self.conn.lock();
-        let tx = conn.unchecked_transaction()?;
-
-        {
-            let mut genre_stmt = tx.prepare_cached(
-                "INSERT INTO genres (name) VALUES (?1) ON CONFLICT(name) DO NOTHING",
-            )?;
-            let mut id_stmt =
-                tx.prepare_cached("SELECT id FROM genres WHERE name = ?1 COLLATE NOCASE")?;
-            let mut link_stmt = tx.prepare_cached(
-                "INSERT OR IGNORE INTO album_genres (albumId, genreId) VALUES (?1, ?2)",
-            )?;
-
-            for (album_id, genre_names) in items {
-                for name in genre_names {
-                    genre_stmt.execute(params![name])?;
-                    let genre_id: i64 = id_stmt.query_row(params![name], |r| r.get(0))?;
-                    link_stmt.execute(params![album_id, genre_id])?;
-                }
-            }
-        }
-
-        tx.commit()?;
-        Ok(())
+        self.batch_upsert_tags_and_links(&GENRES, items)
     }
 
     /// Upsert a genre name case-insensitively and return its id.
     pub fn upsert_genre(&self, name: &str) -> Result<i64, CacheError> {
-        let conn = self.conn.lock();
-        conn.execute(
-            "INSERT INTO genres (name) VALUES (?1) ON CONFLICT(name) DO NOTHING",
-            params![name],
-        )?;
-        let id: i64 = conn.query_row(
-            "SELECT id FROM genres WHERE name = ?1 COLLATE NOCASE",
-            params![name],
-            |r| r.get(0),
-        )?;
-        Ok(id)
+        self.upsert_tag(&GENRES, name)
     }
 
     /// Link an album to a genre. Duplicate links are ignored.
     pub fn link_album_genre(&self, album_id: i64, genre_id: i64) -> Result<(), CacheError> {
-        let conn = self.conn.lock();
-        conn.execute(
-            "INSERT OR IGNORE INTO album_genres (albumId, genreId) VALUES (?1, ?2)",
-            params![album_id, genre_id],
-        )?;
-        Ok(())
+        self.link_album_tag(&GENRES, album_id, genre_id)
     }
 
     /// Replace all genres for an album.
     pub fn set_album_genres(&self, album_id: i64, genre_ids: &[i64]) -> Result<(), CacheError> {
-        let conn = self.conn.lock();
-        let tx = conn.unchecked_transaction()?;
-        tx.execute(
-            "DELETE FROM album_genres WHERE albumId = ?1",
-            params![album_id],
-        )?;
-        {
-            let mut stmt = tx.prepare_cached(
-                "INSERT OR IGNORE INTO album_genres (albumId, genreId) VALUES (?1, ?2)",
-            )?;
-            for gid in genre_ids {
-                stmt.execute(params![album_id, gid])?;
-            }
-        }
-        tx.commit()?;
-        Ok(())
+        self.set_album_tags(&GENRES, album_id, genre_ids)
     }
 
     /// Atomically update album deep metadata (genres, collections, rating, studio, colors).
@@ -107,47 +55,11 @@ impl CacheDatabase {
             params![rating, studio, colors_json, format, album_id],
         )?;
 
-        tx.execute(
-            "DELETE FROM album_genres WHERE albumId = ?1",
-            params![album_id],
-        )?;
-        {
-            let mut genre_stmt = tx.prepare_cached(
-                "INSERT INTO genres (name) VALUES (?1) ON CONFLICT(name) DO NOTHING",
-            )?;
-            let mut id_stmt =
-                tx.prepare_cached("SELECT id FROM genres WHERE name = ?1 COLLATE NOCASE")?;
-            let mut link_stmt = tx.prepare_cached(
-                "INSERT OR IGNORE INTO album_genres (albumId, genreId) VALUES (?1, ?2)",
-            )?;
+        GENRES.unlink_album(&tx, album_id)?;
+        GENRES.link_names(&tx, [(album_id, genre_names)])?;
 
-            for name in genre_names {
-                genre_stmt.execute(params![name])?;
-                let genre_id: i64 = id_stmt.query_row(params![name], |r| r.get(0))?;
-                link_stmt.execute(params![album_id, genre_id])?;
-            }
-        }
-
-        tx.execute(
-            "DELETE FROM album_collections WHERE albumId = ?1",
-            params![album_id],
-        )?;
-        {
-            let mut col_stmt = tx.prepare_cached(
-                "INSERT INTO collections (name) VALUES (?1) ON CONFLICT(name) DO NOTHING",
-            )?;
-            let mut col_id_stmt =
-                tx.prepare_cached("SELECT id FROM collections WHERE name = ?1 COLLATE NOCASE")?;
-            let mut col_link_stmt = tx.prepare_cached(
-                "INSERT OR IGNORE INTO album_collections (albumId, collectionId) VALUES (?1, ?2)",
-            )?;
-
-            for name in collection_names {
-                col_stmt.execute(params![name])?;
-                let col_id: i64 = col_id_stmt.query_row(params![name], |r| r.get(0))?;
-                col_link_stmt.execute(params![album_id, col_id])?;
-            }
-        }
+        COLLECTIONS.unlink_album(&tx, album_id)?;
+        COLLECTIONS.link_names(&tx, [(album_id, collection_names)])?;
 
         tx.commit()?;
         Ok(())
@@ -174,18 +86,7 @@ impl CacheDatabase {
 
     /// Genre names for an album.
     pub fn album_genres(&self, source_id: &str) -> Result<Vec<String>, CacheError> {
-        let conn = self.conn.lock();
-        let mut stmt = conn.prepare(
-            "SELECT g.name FROM genres g
-             JOIN album_genres ag ON ag.genreId = g.id
-             JOIN albums a ON a.id = ag.albumId
-             WHERE a.sourceId = ?1
-             ORDER BY g.name COLLATE NOCASE",
-        )?;
-        let names = stmt
-            .query_map(params![source_id], |row| row.get::<_, String>(0))?
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(names)
+        self.album_tags(&GENRES, source_id)
     }
 
     /// Album IDs tagged with any of the given genre names.
@@ -193,31 +94,7 @@ impl CacheDatabase {
         &self,
         genre_names: &[String],
     ) -> Result<HashSet<i64>, CacheError> {
-        if genre_names.is_empty() {
-            return Ok(HashSet::new());
-        }
-        let conn = self.conn.lock();
-        let placeholders = genre_names.iter().map(|_| "?").collect::<Vec<_>>().join(",");
-        // Explicit COLLATE NOCASE because SQLite IN doesn't inherit the
-        // column-level NOCASE collation on `genres.name`. Mirrors the same
-        // fix in `album_ids_for_collection_names`.
-        let sql = format!(
-            "SELECT DISTINCT ag.albumId
-             FROM album_genres ag
-             JOIN genres g ON g.id = ag.genreId
-             WHERE g.name COLLATE NOCASE IN ({})",
-            placeholders
-        );
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt.query_map(
-            rusqlite::params_from_iter(genre_names.iter()),
-            |row| row.get::<_, i64>(0),
-        )?;
-        let mut set = HashSet::new();
-        for row in rows {
-            set.insert(row?);
-        }
-        Ok(set)
+        self.album_ids_for_tag_names(&GENRES, genre_names)
     }
 
     /// Album IDs for favourited albums (rating >= 10).

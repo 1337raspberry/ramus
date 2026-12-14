@@ -9,4 +9,5 @@ pub mod prune;
 pub mod search_queries;
 pub mod sync;
 pub mod sync_state;
+mod tags;
 pub mod upsert;
