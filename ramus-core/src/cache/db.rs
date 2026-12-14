@@ -1104,13 +1104,14 @@ impl CacheDatabase {
         Ok(())
     }
 
-    /// Fill in `Album.genres` for a batch of albums via the `album_genres`
-    /// junction. Mirrors `populate_album_collections`. Mutex re-entrancy:
-    /// callers must `drop(conn)` before invoking this if they hold the lock.
-    pub fn populate_album_genres(&self, albums: &mut [Album]) -> Result<(), CacheError> {
-        if albums.is_empty() {
-            return Ok(());
-        }
+    /// `sourceId → tag names` for `albums`, read in chunks of 500 by `select`,
+    /// a query of `(a.sourceId, name)` pairs over `albums a` that ends where
+    /// its `WHERE a.sourceId IN (…)` clause goes.
+    fn album_tag_names(
+        &self,
+        albums: &[Album],
+        select: &str,
+    ) -> Result<std::collections::HashMap<String, Vec<String>>, CacheError> {
         let conn = self.conn.lock();
         let source_ids: Vec<&str> = albums.iter().map(|a| a.rating_key.as_str()).collect();
 
@@ -1120,14 +1121,7 @@ impl CacheDatabase {
 
         for chunk in source_ids.chunks(CHUNK) {
             let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();
-            let sql = format!(
-                "SELECT a.sourceId, g.name
-                 FROM album_genres ag
-                 JOIN albums a ON a.id = ag.albumId
-                 JOIN genres g ON g.id = ag.genreId
-                 WHERE a.sourceId IN ({})",
-                placeholders.join(", ")
-            );
+            let sql = format!("{select}\n                 WHERE a.sourceId IN ({})", placeholders.join(", "));
             let mut stmt = conn.prepare(&sql)?;
             let params: Vec<&dyn rusqlite::types::ToSql> =
                 chunk.iter().map(|s| s as &dyn rusqlite::types::ToSql).collect();
@@ -1135,11 +1129,27 @@ impl CacheDatabase {
                 Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
             })?;
             for row in rows {
-                let (sid, gname) = row?;
-                map.entry(sid).or_default().push(gname);
+                let (sid, name) = row?;
+                map.entry(sid).or_default().push(name);
             }
         }
+        Ok(map)
+    }
 
+    /// Fill in `Album.genres` for a batch of albums via the `album_genres`
+    /// junction. Mirrors `populate_album_collections`. Mutex re-entrancy:
+    /// callers must `drop(conn)` before invoking this if they hold the lock.
+    pub fn populate_album_genres(&self, albums: &mut [Album]) -> Result<(), CacheError> {
+        if albums.is_empty() {
+            return Ok(());
+        }
+        let mut map = self.album_tag_names(
+            albums,
+            "SELECT a.sourceId, g.name
+                 FROM album_genres ag
+                 JOIN albums a ON a.id = ag.albumId
+                 JOIN genres g ON g.id = ag.genreId",
+        )?;
         for album in albums.iter_mut() {
             if let Some(genres) = map.remove(&album.rating_key) {
                 album.genres = genres;
@@ -1152,35 +1162,13 @@ impl CacheDatabase {
         if albums.is_empty() {
             return Ok(());
         }
-        let conn = self.conn.lock();
-        let source_ids: Vec<&str> = albums.iter().map(|a| a.rating_key.as_str()).collect();
-
-        const CHUNK: usize = 500;
-        let mut map: std::collections::HashMap<String, Vec<String>> =
-            std::collections::HashMap::new();
-
-        for chunk in source_ids.chunks(CHUNK) {
-            let placeholders: Vec<String> = (1..=chunk.len()).map(|i| format!("?{i}")).collect();
-            let sql = format!(
-                "SELECT a.sourceId, c.name
+        let mut map = self.album_tag_names(
+            albums,
+            "SELECT a.sourceId, c.name
                  FROM album_collections ac
                  JOIN albums a ON a.id = ac.albumId
-                 JOIN collections c ON c.id = ac.collectionId
-                 WHERE a.sourceId IN ({})",
-                placeholders.join(", ")
-            );
-            let mut stmt = conn.prepare(&sql)?;
-            let params: Vec<&dyn rusqlite::types::ToSql> =
-                chunk.iter().map(|s| s as &dyn rusqlite::types::ToSql).collect();
-            let rows = stmt.query_map(params.as_slice(), |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-            })?;
-            for row in rows {
-                let (sid, cname) = row?;
-                map.entry(sid).or_default().push(cname);
-            }
-        }
-
+                 JOIN collections c ON c.id = ac.collectionId",
+        )?;
         for album in albums.iter_mut() {
             if let Some(cols) = map.remove(&album.rating_key) {
                 album.collections = cols;
@@ -2563,5 +2551,38 @@ mod tests {
                 "{table}: a column in CREATE TABLE has no ALTER TABLE step in configure_and_migrate"
             );
         }
+    }
+
+    #[test]
+    fn populate_album_tags_fills_genres_and_collections() {
+        let db = setup();
+        let ar = seed_artist(&db, "ar1", "Slayer");
+        let a1 = seed_album(&db, "al1", "Reign in Blood", ar, Some(1986));
+        seed_album(&db, "al2", "South of Heaven", ar, Some(1988));
+        let rock = db.upsert_genre("Rock").unwrap();
+        let thrash = db.upsert_genre("Thrash").unwrap();
+        db.link_album_genre(a1, rock).unwrap();
+        db.link_album_genre(a1, thrash).unwrap();
+        let faves = db.upsert_collection("Faves").unwrap();
+        db.link_album_collection(a1, faves).unwrap();
+
+        let mut albums: Vec<Album> = ["al1", "al2"]
+            .iter()
+            .map(|sid| {
+                let mut a = db.album_by_source_id(sid).unwrap().unwrap();
+                a.genres.clear();
+                a.collections.clear();
+                a
+            })
+            .collect();
+        db.populate_album_genres(&mut albums).unwrap();
+        db.populate_album_collections(&mut albums).unwrap();
+
+        let mut genres = albums[0].genres.clone();
+        genres.sort();
+        assert_eq!(genres, ["Rock", "Thrash"]);
+        assert_eq!(albums[0].collections, ["Faves"]);
+        assert!(albums[1].genres.is_empty());
+        assert!(albums[1].collections.is_empty());
     }
 }
