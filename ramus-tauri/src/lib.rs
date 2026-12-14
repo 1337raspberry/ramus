@@ -1573,15 +1573,7 @@ pub fn run() {
                 client.clone(),
                 http_client,
             );
-            #[cfg(target_os = "ios")]
-            let mc_result = crate::media_controls::create_media_controls(
-                app_handle.clone(),
-                player.clone(),
-                image_cache_arc,
-                client.clone(),
-                http_client,
-            );
-            #[cfg(target_os = "android")]
+            #[cfg(any(target_os = "ios", target_os = "android"))]
             let mc_result = crate::media_controls::create_media_controls(
                 app_handle.clone(),
                 player.clone(),
