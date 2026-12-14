@@ -88,7 +88,7 @@ pub(super) async fn resolve_playlist_tracks(
 /// when offline.
 #[tauri::command]
 pub async fn get_playlists(state: State<'_, AppState>) -> CmdResult<Vec<Playlist>> {
-    match state.client.list_audio_playlists().await {
+    match state.client.list_audio_playlists_live().await {
         Ok(list) => {
             let rows: Vec<PlaylistUpsertRow> = list.iter().map(to_upsert_row).collect();
             with_cache(&state, |db| db.replace_playlists(&rows))?;
@@ -104,7 +104,18 @@ pub async fn get_playlist_items(
     state: State<'_, AppState>,
     source_id: String,
 ) -> CmdResult<Vec<PlaylistItem>> {
-    match refresh_items(&state, &source_id).await {
+    // The detail fetch makes the server recompute the playlist's cached
+    // count and duration (stale once a listed track leaves the library, or
+    // for a smart playlist as the library changes); mirror them so the
+    // lists show what this view shows.
+    let (items, detail) = tokio::join!(
+        refresh_items(&state, &source_id),
+        state.client.playlist_detail(&source_id)
+    );
+    if let Ok(detail) = detail {
+        let _ = with_cache(&state, |db| db.upsert_playlist(&to_upsert_row(&detail)));
+    }
+    match items {
         Ok(items) => Ok(items),
         Err(_) => with_cache(&state, |db| db.playlist_items(&source_id)),
     }

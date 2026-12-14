@@ -942,6 +942,22 @@ impl PlexClient {
         Ok(container.media_container.metadata.unwrap_or_default())
     }
 
+    /// All audio playlists, with each smart playlist's count and duration
+    /// taken from its own detail. The listing reports a smart playlist's
+    /// cached totals, which go stale as the library changes; fetching the
+    /// playlist itself makes the server recompute and store them. A detail
+    /// that fails keeps the listing's values.
+    pub async fn list_audio_playlists_live(&self) -> Result<Vec<PlaylistMetadata>, PlexClientError> {
+        let mut playlists = self.list_audio_playlists().await?;
+        for playlist in playlists.iter_mut().filter(|p| p.smart) {
+            if let Ok(detail) = self.playlist_detail(&playlist.rating_key).await {
+                playlist.leaf_count = detail.leaf_count.or(playlist.leaf_count);
+                playlist.duration = detail.duration.or(playlist.duration);
+            }
+        }
+        Ok(playlists)
+    }
+
     /// A playlist's entries, in playlist order. Each `MediaItem` carries its
     /// `playlist_item_id`.
     pub async fn playlist_items(
@@ -1184,6 +1200,51 @@ mod tests {
         assert_eq!(playlists[0].leaf_count, Some(12));
         assert_eq!(playlists[0].composite.as_deref(), Some("/playlists/100/composite/17"));
         assert!(playlists[1].smart);
+    }
+
+    #[tokio::test]
+    async fn test_listing_takes_smart_playlist_counts_from_their_detail() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/playlists"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "MediaContainer": { "Metadata": [
+                    {"ratingKey": "100", "title": "Road Trip", "smart": false, "leafCount": 25},
+                    {"ratingKey": "101", "title": "Auto Mix", "smart": true,
+                     "leafCount": 1142, "duration": 1_000},
+                    {"ratingKey": "102", "title": "Offline Mix", "smart": true, "leafCount": 7}
+                ]}
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/playlists/101"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "MediaContainer": { "Metadata": [
+                    {"ratingKey": "101", "title": "Auto Mix", "smart": true,
+                     "leafCount": 1196, "duration": 2_000}
+                ]}
+            })))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/playlists/102"))
+            .respond_with(ResponseTemplate::new(500))
+            .mount(&server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path("/playlists/100"))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(0)
+            .mount(&server)
+            .await;
+
+        let client = test_client(&server.uri());
+        let playlists = client.list_audio_playlists_live().await.unwrap();
+
+        let counts: Vec<_> = playlists.iter().map(|p| (p.rating_key.as_str(), p.leaf_count)).collect();
+        assert_eq!(counts, vec![("100", Some(25)), ("101", Some(1196)), ("102", Some(7))]);
+        assert_eq!(playlists[1].duration, Some(2_000));
     }
 
     #[tokio::test]
