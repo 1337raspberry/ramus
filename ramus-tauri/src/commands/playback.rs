@@ -26,17 +26,7 @@ pub(crate) fn start_local_queue(
     // player still holds the old track at its true position — scrobbling it
     // if it crossed the threshold. `next` stays None: the new queue's
     // track_started below must carry the session id load_queue rotates.
-    let prev = state.player.state().current_track.clone();
-    if let Some(ref prev) = prev {
-        let pos = state.player.position();
-        let dur = state.player.duration();
-        let sid = state.player.play_session_id();
-        state
-            .session_reporter
-            .track_transition(prev, pos, dur, None, &sid);
-    } else {
-        state.session_reporter.playback_stopped();
-    }
+    close_outgoing_session(state);
 
     // Abort in-flight prefetch from the previous album — the new queue has a
     // different lookahead window. The worker starts a fresh cycle on the next
@@ -301,9 +291,10 @@ pub async fn get_queue(state: State<'_, AppState>) -> CmdResult<Vec<Track>> {
     Ok(state.player.state().queue)
 }
 
-/// Stop the local player: close the Plex session at the true position (see
-/// `clear_queue`), cancel prefetch, stop mpv and clear the OS controls.
-pub(crate) fn stop_local_playback(state: &AppState) {
+/// Close the Plex session of the track the player holds, at its true
+/// position, with no next track (scrobbling it if it crossed the threshold);
+/// with no track, report playback stopped.
+fn close_outgoing_session(state: &AppState) {
     let prev = state.player.state().current_track.clone();
     if let Some(ref prev) = prev {
         let pos = state.player.position();
@@ -315,6 +306,12 @@ pub(crate) fn stop_local_playback(state: &AppState) {
     } else {
         state.session_reporter.playback_stopped();
     }
+}
+
+/// Stop the local player: close the Plex session at the true position (see
+/// `clear_queue`), cancel prefetch, stop mpv and clear the OS controls.
+pub(crate) fn stop_local_playback(state: &AppState) {
+    close_outgoing_session(state);
 
     state.prefetch_handle.notify_cancel();
     state.player.stop();
