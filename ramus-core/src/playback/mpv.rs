@@ -161,6 +161,29 @@ pub fn observed_properties() -> Vec<(&'static str, ObserverID)> {
     ]
 }
 
+/// [`MpvPlayer::load_playlist`] as individual `load_file` calls: the first
+/// entry replaces the playlist, the rest append.
+pub fn load_playlist_per_file<P: MpvPlayer + ?Sized>(
+    mpv: &P,
+    entries: &[(String, Option<String>)],
+) {
+    for (i, (url, options)) in entries.iter().enumerate() {
+        let mode = if i == 0 {
+            LoadMode::Replace
+        } else {
+            LoadMode::Append
+        };
+        mpv.load_file(url, mode, options.as_deref());
+    }
+}
+
+/// [`MpvPlayer::append_files`] as individual `load_file` appends.
+pub fn append_files_per_file<P: MpvPlayer + ?Sized>(mpv: &P, urls: &[String]) {
+    for url in urls {
+        mpv.load_file(url, LoadMode::Append, None);
+    }
+}
+
 /// Abstraction over mpv operations for testability. The real implementation
 /// wraps libmpv FFI calls.
 pub trait MpvPlayer: Send + Sync {
@@ -168,6 +191,24 @@ pub trait MpvPlayer: Send + Sync {
     /// comma-separated `key=value` list applied to just this entry.
     fn load_file(&self, url: &str, mode: LoadMode, options: Option<&str>);
     fn load_file_at(&self, url: &str, index: i64, options: Option<&str>);
+
+    /// Replace the playlist with `entries` (url, per-file options), in order.
+    ///
+    /// The default issues one `load_file` per entry. A backend whose
+    /// per-entry cost grows with the playlist overrides this with a single
+    /// call: Android's Media3 player rebuilds and republishes its whole
+    /// timeline on every playlist change, so N single loads cost O(N²) on
+    /// the main thread.
+    fn load_playlist(&self, entries: &[(String, Option<String>)]) {
+        load_playlist_per_file(self, entries);
+    }
+
+    /// Append `urls` to the end of the playlist, in order. Same batching
+    /// rationale as [`load_playlist`](Self::load_playlist).
+    fn append_files(&self, urls: &[String]) {
+        append_files_per_file(self, urls);
+    }
+
     fn playlist_play_index(&self, index: i64);
     fn playlist_remove(&self, index: i64);
     fn playlist_move(&self, from: i64, to: i64);

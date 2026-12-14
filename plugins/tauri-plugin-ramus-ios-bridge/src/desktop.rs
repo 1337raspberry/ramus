@@ -28,6 +28,12 @@ impl<R: Runtime> RamusIosBridge<R> {
     pub fn mpv_load_file(&self, _args: LoadFileArgs) -> crate::Result<()> {
         Ok(())
     }
+    pub fn mpv_load_playlist(&self, _args: LoadPlaylistArgs) -> crate::Result<()> {
+        Ok(())
+    }
+    pub fn mpv_append_files(&self, _args: LoadPlaylistArgs) -> crate::Result<()> {
+        Ok(())
+    }
     pub fn mpv_load_file_at(&self, _args: LoadFileAtArgs) -> crate::Result<()> {
         Ok(())
     }

@@ -18,6 +18,8 @@ enum MockCall {
         index: i64,
         options: Option<String>,
     },
+    LoadPlaylist(Vec<(String, Option<String>)>),
+    AppendFiles(Vec<String>),
     PlaylistPlayIndex(i64),
     PlaylistRemove(i64),
     PlaylistMove { from: i64, to: i64 },
@@ -36,6 +38,10 @@ struct MockMpv {
     /// What `tap_needs_main_cut` answers; the player reads it once, at
     /// construction.
     tap_needs_main_cut: AtomicBool,
+    /// Record `load_playlist`/`append_files` as single batch calls, the way
+    /// a backend that overrides them sees them. Off: they fall through to
+    /// the per-file defaults, so most tests assert individual `LoadFile`s.
+    batching: AtomicBool,
 }
 
 impl MockMpv {
@@ -45,6 +51,7 @@ impl MockMpv {
             volume: Mutex::new(100.0),
             shutdown: AtomicBool::new(false),
             tap_needs_main_cut: AtomicBool::new(false),
+            batching: AtomicBool::new(false),
         }
     }
 
@@ -75,6 +82,22 @@ impl MpvPlayer for MockMpv {
             index,
             options: options.map(|s| s.to_string()),
         });
+    }
+    fn load_playlist(&self, entries: &[(String, Option<String>)]) {
+        if self.batching.load(Ordering::SeqCst) {
+            self.calls
+                .lock()
+                .push(MockCall::LoadPlaylist(entries.to_vec()));
+        } else {
+            crate::playback::mpv::load_playlist_per_file(self, entries);
+        }
+    }
+    fn append_files(&self, urls: &[String]) {
+        if self.batching.load(Ordering::SeqCst) {
+            self.calls.lock().push(MockCall::AppendFiles(urls.to_vec()));
+        } else {
+            crate::playback::mpv::append_files_per_file(self, urls);
+        }
     }
     fn playlist_play_index(&self, index: i64) {
         self.calls.lock().push(MockCall::PlaylistPlayIndex(index));
@@ -355,6 +378,66 @@ fn test_append_to_queue() {
         .filter(|c| matches!(c, MockCall::LoadFile { mode: LoadMode::Append, .. }))
         .collect();
     assert_eq!(appends.len(), 2);
+}
+
+#[test]
+fn test_load_queue_hands_whole_playlist_over_in_one_batch() {
+    let (player, mpv) = make_player();
+    mpv.batching.store(true, Ordering::SeqCst);
+    let tracks: Vec<_> = (1..=50).map(|i| make_test_track(&i.to_string())).collect();
+
+    player.load_queue(tracks, 2);
+
+    let calls = mpv.calls();
+    assert!(
+        !calls.iter().any(|c| matches!(c, MockCall::LoadFile { .. })),
+        "no per-track loads when the backend batches: {calls:?}"
+    );
+    let batches: Vec<_> = calls
+        .iter()
+        .filter_map(|c| match c {
+            MockCall::LoadPlaylist(entries) => Some(entries),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(batches.len(), 1);
+    let entries = batches[0];
+    assert_eq!(entries.len(), 50);
+    for (i, (url, _)) in entries.iter().enumerate() {
+        assert!(
+            url.contains(&format!("/library/parts/{}/", i + 1)),
+            "entry {i} out of queue order: {url}"
+        );
+    }
+    // The batch replaces the playlist, then the start index is selected
+    // and playback unpaused, as with per-file loads.
+    let batch_at = calls
+        .iter()
+        .position(|c| matches!(c, MockCall::LoadPlaylist(_)))
+        .unwrap();
+    assert!(matches!(calls[batch_at + 1], MockCall::PlaylistPlayIndex(2)));
+    assert!(matches!(calls[batch_at + 2], MockCall::SetPause(false)));
+}
+
+#[test]
+fn test_append_to_queue_appends_in_one_batch() {
+    let (player, mpv) = make_player();
+    mpv.batching.store(true, Ordering::SeqCst);
+    player.load_queue(vec![make_test_track("1")], 0);
+    let initial_calls = mpv.call_count();
+
+    let tracks: Vec<_> = (2..=40).map(|i| make_test_track(&i.to_string())).collect();
+    player.append_to_queue(tracks);
+
+    assert_eq!(player.state().queue.len(), 40);
+    let new_calls = &mpv.calls()[initial_calls..];
+    assert_eq!(new_calls.len(), 1, "one batch call: {new_calls:?}");
+    let MockCall::AppendFiles(urls) = &new_calls[0] else {
+        panic!("expected AppendFiles, got {:?}", new_calls[0]);
+    };
+    assert_eq!(urls.len(), 39);
+    assert!(urls[0].contains("/library/parts/2/"));
+    assert!(urls[38].contains("/library/parts/40/"));
 }
 
 #[test]

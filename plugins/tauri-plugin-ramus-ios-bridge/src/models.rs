@@ -42,6 +42,15 @@ pub struct LoadFileArgs {
     pub options: Option<String>,
 }
 
+/// A whole playlist (or a run of appends) in one bridge call. Android only:
+/// Media3 republishes its timeline on every playlist change, so loading
+/// entries one call at a time costs O(N²) on the main thread.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoadPlaylistArgs {
+    pub urls: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LoadFileAtArgs {

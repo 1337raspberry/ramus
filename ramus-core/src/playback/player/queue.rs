@@ -2,7 +2,6 @@
 //! and the deliberate skips.
 
 use crate::models::{PlaybackStatus, Track};
-use crate::playback::mpv::LoadMode;
 
 use super::resolve::{resolve_url, resolve_url_with_resume, ResumePlan};
 use super::AudioPlayer;
@@ -131,23 +130,21 @@ impl AudioPlayer {
             loads
         };
 
-        for (i, load) in loads.iter().enumerate() {
-            if let Some((url, opts)) = load {
-                let mode = if i == 0 {
-                    LoadMode::Replace
-                } else {
-                    LoadMode::Append
-                };
-                // Track URLs contain `X-Plex-Token` in the query string —
-                // log only enough to correlate with mpv events, never the
-                // URL itself. The only per-file option is the token-free
-                // `start=` resume, so its value is safe to show.
-                log::debug!(
-                    "load_queue[{i}]: mode={mode:?} opts={}",
-                    opts.as_deref().unwrap_or("-")
-                );
-                self.mpv.load_file(url, mode, opts.as_deref());
-            }
+        let entries: Vec<(String, Option<String>)> = loads.into_iter().flatten().collect();
+        // Track URLs contain `X-Plex-Token` in the query string — log only
+        // enough to correlate with mpv events, never the URL itself. The
+        // only per-file option is the token-free `start=` resume, so its
+        // value is safe to show.
+        log::debug!(
+            "load_queue: {} entries, start_at={start_at} resume_opts={}",
+            entries.len(),
+            entries
+                .iter()
+                .find_map(|(_, o)| o.as_deref())
+                .unwrap_or("-")
+        );
+        if !entries.is_empty() {
+            self.mpv.load_playlist(&entries);
         }
 
         if start_at > 0 {
@@ -281,8 +278,9 @@ impl AudioPlayer {
             let queue = self.inner.lock().state.queue.clone();
             self.load_queue(queue, 0);
         } else {
-            for url in loads.into_iter().flatten() {
-                self.mpv.load_file(&url, LoadMode::Append, None);
+            let urls: Vec<String> = loads.into_iter().flatten().collect();
+            if !urls.is_empty() {
+                self.mpv.append_files(&urls);
             }
         }
     }

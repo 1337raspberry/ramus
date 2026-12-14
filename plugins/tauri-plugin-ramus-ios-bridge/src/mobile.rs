@@ -59,6 +59,20 @@ impl<R: Runtime> RamusIosBridge<R> {
         Ok(())
     }
 
+    /// Replace the playlist with `args.urls`. Android only (`mpvLoadPlaylist`
+    /// has no Swift counterpart).
+    pub fn mpv_load_playlist(&self, args: LoadPlaylistArgs) -> crate::Result<()> {
+        self.0.run_mobile_plugin::<Empty>("mpvLoadPlaylist", args)?;
+        Ok(())
+    }
+
+    /// Append `args.urls` to the playlist. Android only (`mpvAppendFiles`
+    /// has no Swift counterpart).
+    pub fn mpv_append_files(&self, args: LoadPlaylistArgs) -> crate::Result<()> {
+        self.0.run_mobile_plugin::<Empty>("mpvAppendFiles", args)?;
+        Ok(())
+    }
+
     pub fn mpv_load_file_at(&self, args: LoadFileAtArgs) -> crate::Result<()> {
         self.0.run_mobile_plugin::<Empty>("mpvLoadFileAt", args)?;
         Ok(())

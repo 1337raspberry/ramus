@@ -54,6 +54,11 @@ internal class LoadFileArgs {
 }
 
 @InvokeArg
+internal class LoadPlaylistArgs {
+    var urls: Array<String> = emptyArray()
+}
+
+@InvokeArg
 internal class LoadFileAtArgs {
     lateinit var url: String
     var index: Long = 0
@@ -388,6 +393,41 @@ class MpvBridgePlugin(private val activity: Activity) : Plugin(activity) {
                 }
                 else -> Log.w(TAG, "unknown loadfile mode: ${args.mode}")
             }
+            invoke.resolve()
+        }
+    }
+
+    /**
+     * Replace the playlist with every URL in one Media3 playlist change.
+     *
+     * Equivalent to an `mpvLoadFile` "replace" followed by one "append" per
+     * remaining URL, but `SimpleBasePlayer` rebuilds the state (and the
+     * MediaSession republishes the timeline) once instead of once per entry,
+     * which is O(N²) main-thread work for a large queue.
+     */
+    @Command
+    fun mpvLoadPlaylist(invoke: Invoke) {
+        val args = invoke.parseArgs(LoadPlaylistArgs::class.java)
+        runOnMain {
+            val p = player ?: return@runOnMain invoke.reject("player not initialised")
+            if (args.urls.isEmpty()) return@runOnMain invoke.resolve()
+            // No `setMediaId`, for the same token reason as `mpvLoadFile`.
+            p.setMediaItems(args.urls.map { MediaItem.Builder().setUri(Uri.parse(it)).build() })
+            p.prepare()
+            p.play()
+            invoke.resolve()
+        }
+    }
+
+    /** Append every URL in one Media3 playlist change; see `mpvLoadPlaylist`. */
+    @Command
+    fun mpvAppendFiles(invoke: Invoke) {
+        val args = invoke.parseArgs(LoadPlaylistArgs::class.java)
+        runOnMain {
+            val p = player ?: return@runOnMain invoke.reject("player not initialised")
+            if (args.urls.isEmpty()) return@runOnMain invoke.resolve()
+            p.addMediaItems(args.urls.map { MediaItem.Builder().setUri(Uri.parse(it)).build() })
+            if (p.playbackState == Player.STATE_IDLE) p.prepare()
             invoke.resolve()
         }
     }

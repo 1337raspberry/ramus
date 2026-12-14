@@ -12,7 +12,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_ramus_ios_bridge::{LoadFileArgs, LoadFileAtArgs, RamusIosBridgeExt};
+use tauri_plugin_ramus_ios_bridge::{
+    LoadFileArgs, LoadFileAtArgs, LoadPlaylistArgs, RamusIosBridgeExt,
+};
 
 use ramus_core::playback::mpv::{LoadMode, MpvCallbacks, MpvPlayer};
 
@@ -64,6 +66,24 @@ impl<R: Runtime> MpvPlayer for AndroidMpvPlayer<R> {
             options: options.map(|s| s.to_string()),
         }) {
             log::error!("mpv_load_file failed: {e}");
+        }
+    }
+
+    // One bridge call per batch: `LibmpvSimplePlayer` rebuilds and the
+    // MediaSession republishes the whole timeline on every playlist change.
+    // Per-file options are dropped, as `mpvLoadFile` drops them.
+    fn load_playlist(&self, entries: &[(String, Option<String>)]) {
+        let urls = entries.iter().map(|(url, _)| url.clone()).collect();
+        if let Err(e) = self.bridge().mpv_load_playlist(LoadPlaylistArgs { urls }) {
+            log::error!("mpv_load_playlist failed: {e}");
+        }
+    }
+
+    fn append_files(&self, urls: &[String]) {
+        if let Err(e) = self.bridge().mpv_append_files(LoadPlaylistArgs {
+            urls: urls.to_vec(),
+        }) {
+            log::error!("mpv_append_files failed: {e}");
         }
     }
 
