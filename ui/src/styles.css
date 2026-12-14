@@ -7545,8 +7545,12 @@ body.is-fullscreen .focus-singalong {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A few bobs, then still: an endless animation keeps the page compositing
+ * at 60 fps for as long as now-playing is open, and on Android's WebView
+ * every frame also runs through the app's main thread and RenderThread
+ * (~70 % of a core on a mid-range phone, paused or not). */
 .mobile-sheet-dock-btn.hint {
-  animation: mobile-hint-bob 2s ease-in-out infinite;
+  animation: mobile-hint-bob 2s ease-in-out 3;
 }
 
 .mobile-sheet-dock-btn:active {
