@@ -41,6 +41,21 @@ export function defaultDirectionFor(field: AlbumSortField): SortDirection {
   return SORT_FIELDS.find((f) => f.field === field)?.defaultDirection ?? "asc";
 }
 
+/**
+ * The sort after picking `field` in a sort menu: re-picking the current field
+ * flips its direction (re-picking Random reshuffles with a fresh object), a
+ * new field starts in its default direction.
+ */
+export function nextAlbumSort(current: AlbumSort, field: AlbumSortField): AlbumSort {
+  if (field === current.field) {
+    if (field === "random") {
+      return { ...current };
+    }
+    return { field, direction: current.direction === "asc" ? "desc" : "asc" };
+  }
+  return { field, direction: defaultDirectionFor(field) };
+}
+
 export function sortLabelFor(field: AlbumSortField): string {
   return SORT_FIELDS.find((f) => f.field === field)?.label ?? "Title";
 }

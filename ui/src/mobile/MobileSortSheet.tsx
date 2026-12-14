@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useLibraryStore } from "../stores/libraryStore";
-import { SORT_FIELDS, defaultDirectionFor, type AlbumSortField } from "../lib/albumSort";
+import { SORT_FIELDS, nextAlbumSort, type AlbumSortField } from "../lib/albumSort";
 import { IconChevronDown, IconShuffle } from "../components/Icons";
 
 /**
@@ -14,20 +14,7 @@ export default function MobileSortSheet({ onDismiss }: { onDismiss: () => void }
   const albumSort = useLibraryStore((s) => s.albumSort);
   const setAlbumSort = useLibraryStore((s) => s.setAlbumSort);
 
-  const handleSelect = (field: AlbumSortField) => {
-    if (field === albumSort.field) {
-      if (field === "random") {
-        setAlbumSort({ ...albumSort });
-      } else {
-        setAlbumSort({
-          field,
-          direction: albumSort.direction === "asc" ? "desc" : "asc",
-        });
-      }
-    } else {
-      setAlbumSort({ field, direction: defaultDirectionFor(field) });
-    }
-  };
+  const handleSelect = (field: AlbumSortField) => setAlbumSort(nextAlbumSort(albumSort, field));
 
   return createPortal(
     <div

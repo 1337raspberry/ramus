@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLibraryStore } from "../stores/libraryStore";
-import {
-  SORT_FIELDS,
-  defaultDirectionFor,
-  sortLabelFor,
-  type AlbumSortField,
-} from "../lib/albumSort";
+import { SORT_FIELDS, nextAlbumSort, sortLabelFor, type AlbumSortField } from "../lib/albumSort";
 import { IconChevronDown, IconShuffle } from "./Icons";
 
 /**
@@ -34,21 +29,7 @@ export default function SortDropdown() {
   }, [open]);
 
   const handleSelect = useCallback(
-    (field: AlbumSortField) => {
-      if (field === albumSort.field) {
-        if (field === "random") {
-          // Re-selecting Random reshuffles.
-          setAlbumSort({ ...albumSort });
-        } else {
-          setAlbumSort({
-            field,
-            direction: albumSort.direction === "asc" ? "desc" : "asc",
-          });
-        }
-      } else {
-        setAlbumSort({ field, direction: defaultDirectionFor(field) });
-      }
-    },
+    (field: AlbumSortField) => setAlbumSort(nextAlbumSort(albumSort, field)),
     [albumSort, setAlbumSort],
   );
 
