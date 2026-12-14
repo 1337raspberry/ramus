@@ -369,9 +369,12 @@ impl CacheDatabase {
         Ok(rows)
     }
 
-    /// Internal album IDs matching album title (LIKE contains). Unlimited.
-    pub fn album_ids_by_title(
+    /// Internal album IDs whose row matches `condition`, a WHERE clause over
+    /// `a` (albums) and `ar` (artists) in which `?1` is the query as a LIKE
+    /// contains pattern. Unlimited.
+    fn album_ids_like(
         &self,
+        condition: &str,
         query: &str,
         constrain_to: Option<&HashSet<i64>>,
     ) -> Result<HashSet<i64>, CacheError> {
@@ -384,8 +387,7 @@ impl CacheDatabase {
         let sql = format!(
             "SELECT DISTINCT a.id FROM albums a
              JOIN artists ar ON ar.id = a.artistId
-             WHERE a.title LIKE ?1 ESCAPE '\\'{}",
-            id_filter
+             WHERE {condition}{id_filter}"
         );
         let mut stmt = conn.prepare(&sql)?;
         let mut all_params: Vec<Box<dyn rusqlite::types::ToSql>> = vec![Box::new(pattern)];
@@ -400,6 +402,15 @@ impl CacheDatabase {
             set.insert(row?);
         }
         Ok(set)
+    }
+
+    /// Internal album IDs matching album title (LIKE contains). Unlimited.
+    pub fn album_ids_by_title(
+        &self,
+        query: &str,
+        constrain_to: Option<&HashSet<i64>>,
+    ) -> Result<HashSet<i64>, CacheError> {
+        self.album_ids_like("a.title LIKE ?1 ESCAPE '\\'", query, constrain_to)
     }
 
     /// Internal album IDs matching artist name (LIKE contains). Unlimited.
@@ -408,31 +419,7 @@ impl CacheDatabase {
         query: &str,
         constrain_to: Option<&HashSet<i64>>,
     ) -> Result<HashSet<i64>, CacheError> {
-        if matches!(constrain_to, Some(ids) if ids.is_empty()) {
-            return Ok(HashSet::new());
-        }
-        let conn = self.conn.lock();
-        let pattern = format!("%{}%", escape_like(query));
-        let (id_filter, id_vec) = build_id_filter(constrain_to);
-        let sql = format!(
-            "SELECT DISTINCT a.id FROM albums a
-             JOIN artists ar ON ar.id = a.artistId
-             WHERE ar.name LIKE ?1 ESCAPE '\\'{}",
-            id_filter
-        );
-        let mut stmt = conn.prepare(&sql)?;
-        let mut all_params: Vec<Box<dyn rusqlite::types::ToSql>> = vec![Box::new(pattern)];
-        for id in &id_vec {
-            all_params.push(Box::new(*id));
-        }
-        let param_refs: Vec<&dyn rusqlite::types::ToSql> =
-            all_params.iter().map(|p| p.as_ref()).collect();
-        let rows = stmt.query_map(param_refs.as_slice(), |row| row.get::<_, i64>(0))?;
-        let mut set = HashSet::new();
-        for row in rows {
-            set.insert(row?);
-        }
-        Ok(set)
+        self.album_ids_like("ar.name LIKE ?1 ESCAPE '\\'", query, constrain_to)
     }
 
     /// Internal album IDs matching artist name OR album title (LIKE contains). Unlimited.
@@ -441,37 +428,13 @@ impl CacheDatabase {
         query: &str,
         constrain_to: Option<&HashSet<i64>>,
     ) -> Result<HashSet<i64>, CacheError> {
-        if matches!(constrain_to, Some(ids) if ids.is_empty()) {
-            return Ok(HashSet::new());
-        }
-        let conn = self.conn.lock();
-        let pattern = format!("%{}%", escape_like(query));
-        let (id_filter, id_vec) = build_id_filter(constrain_to);
-        let sql = format!(
-            "SELECT DISTINCT a.id FROM albums a
-             JOIN artists ar ON ar.id = a.artistId
-             WHERE (ar.name LIKE ?1 ESCAPE '\\' OR a.title LIKE ?1 ESCAPE '\\'){}",
-            id_filter
-        );
-        let mut stmt = conn.prepare(&sql)?;
-        let mut all_params: Vec<Box<dyn rusqlite::types::ToSql>> = vec![Box::new(pattern)];
-        for id in &id_vec {
-            all_params.push(Box::new(*id));
-        }
-        let param_refs: Vec<&dyn rusqlite::types::ToSql> =
-            all_params.iter().map(|p| p.as_ref()).collect();
-        let rows = stmt.query_map(param_refs.as_slice(), |row| row.get::<_, i64>(0))?;
-        let mut set = HashSet::new();
-        for row in rows {
-            set.insert(row?);
-        }
-        Ok(set)
+        self.album_ids_like(
+            "(ar.name LIKE ?1 ESCAPE '\\' OR a.title LIKE ?1 ESCAPE '\\')",
+            query,
+            constrain_to,
+        )
     }
 
-    /// All artists that own at least one album, with album counts.
-    /// Candidate set for in-memory artist matching — artist tables are
-    /// small enough (thousands) that scoring in Rust beats trying to make
-    /// SQL LIKE diacritic-insensitive.
     pub fn artist_search_candidates(&self) -> Result<Vec<ArtistSearchRow>, CacheError> {
         let conn = self.conn.lock();
         let mut stmt = conn.prepare(
@@ -599,5 +562,56 @@ impl CacheDatabase {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(rows.into_iter().collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cache::db::CacheDatabase;
+    use crate::cache::upsert::AlbumUpsertRow;
+    use std::collections::HashSet;
+
+    fn seed(db: &CacheDatabase, artist: &str, artist_sid: &str, album: &str, album_sid: &str) -> i64 {
+        let artists = db
+            .batch_upsert_artists(&[(artist.into(), None, artist_sid.into(), None, None, None, Some(1000))])
+            .unwrap();
+        let map = db
+            .batch_upsert_albums(&[AlbumUpsertRow {
+                title: album.into(),
+                artist_id: artists[artist_sid],
+                year: Some(2000),
+                source_id: album_sid.into(),
+                art_url: None,
+                updated_at: Some(1000),
+                added_at: None,
+                last_viewed_at: None,
+                first_genre: None,
+                first_collection: None,
+                view_count: None,
+            }])
+            .unwrap();
+        map[album_sid]
+    }
+
+    #[test]
+    fn album_ids_like_queries_match_their_fields() {
+        let db = CacheDatabase::open_in_memory().unwrap();
+        let reign = seed(&db, "Slayer", "ar1", "Reign in Blood", "al1");
+        let south = seed(&db, "Slayer", "ar1", "South of Heaven", "al2");
+        let bloody = seed(&db, "Bloodbath", "ar2", "Resurrection", "al3");
+        let pct = seed(&db, "Pct", "ar3", "100% Pure", "al4");
+        let set = |ids: &[i64]| ids.iter().copied().collect::<HashSet<i64>>();
+
+        assert_eq!(db.album_ids_by_title("blood", None).unwrap(), set(&[reign]));
+        assert_eq!(db.album_ids_by_artist("blood", None).unwrap(), set(&[bloody]));
+        assert_eq!(db.album_ids_by_artist_or_title("blood", None).unwrap(), set(&[reign, bloody]));
+        assert_eq!(db.album_ids_by_artist("slay", None).unwrap(), set(&[reign, south]));
+        // `%` is matched literally, not as a wildcard.
+        assert_eq!(db.album_ids_by_title("0%", None).unwrap(), set(&[pct]));
+        assert_eq!(db.album_ids_by_title("n%h", None).unwrap(), set(&[]));
+        // A constraint narrows the result; an empty one short-circuits.
+        let only_south = set(&[south]);
+        assert_eq!(db.album_ids_by_artist("slayer", Some(&only_south)).unwrap(), only_south);
+        assert_eq!(db.album_ids_by_artist_or_title("slayer", Some(&set(&[]))).unwrap(), set(&[]));
     }
 }
