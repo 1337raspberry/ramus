@@ -4,7 +4,7 @@ use ramus_core::cache::db::CacheStats;
 use ramus_core::genre::node::GenreNode;
 use ramus_core::models::{Album, AlbumColorInfo, AlbumFilterParams, ArtBlurColors, ArtistInfo, Track, VibrantPalette};
 use ramus_core::search::engine::GenreExpander;
-use ramus_core::util::{exclusion_window, plex_art_url};
+use ramus_core::util::exclusion_window;
 use rand::seq::SliceRandom;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -558,20 +558,7 @@ async fn try_fetch_art(
     thumb: &str,
     size: u32,
 ) -> Result<String, String> {
-    let server_url = state.client.server_url().ok_or("Not connected")?;
-    let token = state.client.token().ok_or("Not authenticated")?;
-    let url = plex_art_url(&server_url, thumb, size);
-    let response = state
-        .http_client
-        .get(&url)
-        .header("X-Plex-Token", &token)
-        .send()
-        .await
-        .map_err(|_| "Image download failed".to_string())?;
-    if !response.status().is_success() {
-        return Err(format!("Image download HTTP {}", response.status()));
-    }
-    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    let bytes = state.client.fetch_art(&state.http_client, thumb, size).await?;
     let path = {
         let mut cache = state.image_cache.lock();
         cache

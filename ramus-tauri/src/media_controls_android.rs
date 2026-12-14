@@ -28,7 +28,6 @@ use ramus_core::cache::image_cache::ImageCache;
 use ramus_core::playback::media_keys::{MediaKeyHandler, MediaMetadata};
 use ramus_core::playback::player::AudioPlayer;
 use ramus_core::plex::client::PlexClient;
-use ramus_core::util::plex_art_url;
 
 pub type MediaControlsRef = Arc<parking_lot::Mutex<Option<MediaControlsHandle>>>;
 
@@ -251,30 +250,11 @@ fn spawn_art_download(
     cached_art: Arc<parking_lot::Mutex<CachedArt>>,
 ) {
     tauri::async_runtime::spawn(async move {
-        let server_url = match client.server_url() {
-            Some(u) => u,
-            None => return,
-        };
-        let token = match client.token() {
-            Some(t) => t,
-            None => return,
-        };
-
-        let url = plex_art_url(&server_url, &thumb, ART_DOWNLOAD_SIZE);
-
-        let response = match http_client
-            .get(&url)
-            .header("X-Plex-Token", &token)
-            .send()
+        let Ok(bytes) = client
+            .fetch_art(&http_client, &thumb, ART_DOWNLOAD_SIZE)
             .await
-        {
-            Ok(r) if r.status().is_success() => r,
-            _ => return,
-        };
-
-        let bytes = match response.bytes().await {
-            Ok(b) => b,
-            Err(_) => return,
+        else {
+            return;
         };
 
         let cover_url = {

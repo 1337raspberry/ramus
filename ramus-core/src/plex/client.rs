@@ -317,6 +317,32 @@ impl PlexClient {
         String::from_utf8(body).map_err(|_| PlexClientError::InvalidResponse)
     }
 
+    /// Downloads album art for `thumb` at `size` px through `http`, the
+    /// caller's client (art rides one with a total timeout, unlike this
+    /// client's long sync fetches). Errors are user-facing strings and never
+    /// carry the request URL, which holds the token.
+    pub async fn fetch_art(
+        &self,
+        http: &Client,
+        thumb: &str,
+        size: u32,
+    ) -> Result<Vec<u8>, String> {
+        let server_url = self.server_url().ok_or("Not connected")?;
+        let token = self.token().ok_or("Not authenticated")?;
+        let url = crate::util::plex_art_url(&server_url, thumb, size);
+        let response = http
+            .get(&url)
+            .header("X-Plex-Token", &token)
+            .send()
+            .await
+            .map_err(|_| "Image download failed".to_string())?;
+        if !response.status().is_success() {
+            return Err(format!("Image download HTTP {}", response.status()));
+        }
+        let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+        Ok(bytes.into())
+    }
+
     /// Discover servers available to the authenticated user via plex.tv.
     pub async fn discover_servers(
         &self,

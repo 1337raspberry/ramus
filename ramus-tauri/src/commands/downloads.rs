@@ -16,7 +16,7 @@ use ramus_core::playback::lyrics::{self, LyricsResult};
 use ramus_core::playback::transcode;
 use ramus_core::playback::waveform;
 use ramus_core::plex::client::PlexClient;
-use ramus_core::util::{is_lossless_codec, plex_art_url};
+use ramus_core::util::is_lossless_codec;
 
 use crate::events::{emit_downloads_changed, ConnectionStatusPayload};
 use crate::prefetch::{DownloadManagerSnapshot, UserDownloadJob};
@@ -179,20 +179,7 @@ async fn fetch_store_art(
             return true;
         }
     }
-    let Some(server_url) = client.server_url() else {
-        return false;
-    };
-    let Some(token) = client.token() else {
-        return false;
-    };
-    let url = plex_art_url(&server_url, thumb, size);
-    let Ok(response) = http.get(&url).header("X-Plex-Token", &token).send().await else {
-        return false;
-    };
-    if !response.status().is_success() {
-        return false;
-    }
-    let Ok(bytes) = response.bytes().await else {
+    let Ok(bytes) = client.fetch_art(http, thumb, size).await else {
         return false;
     };
     let mut cache = image_cache.lock();
