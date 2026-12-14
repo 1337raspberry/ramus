@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import { openExternalUrl } from "../lib/commands";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   onDismiss: () => void;
@@ -52,16 +52,7 @@ const KEY_COMPONENTS: KeyComponent[] = [
 ];
 
 export default function AcknowledgementsPanel({ onDismiss }: Props) {
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onDismiss();

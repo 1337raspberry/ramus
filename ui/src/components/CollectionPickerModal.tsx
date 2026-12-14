@@ -1,7 +1,7 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Album } from "../lib/types";
 import CollectionPickerContent from "./CollectionPickerContent";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   album: Album;
@@ -16,16 +16,7 @@ interface Props {
  * mounted.
  */
 export default function CollectionPickerModal({ album, onDismiss }: Props) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   return createPortal(
     <div

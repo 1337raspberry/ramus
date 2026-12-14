@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import PlaylistPickerContent from "./PlaylistPickerContent";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   /** Resolved lazily so album flows can fetch their track list on demand. */
@@ -26,16 +27,7 @@ export default function PlaylistPickerModal({
 }: Props) {
   const [naming, setNaming] = useState(!!createOnly);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   return createPortal(
     <div

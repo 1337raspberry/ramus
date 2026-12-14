@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import CastPickerContent from "./CastPickerContent";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 /**
  * Desktop settings-chassis shell around CastPickerContent (the mobile
@@ -8,16 +8,7 @@ import CastPickerContent from "./CastPickerContent";
  * while a settings backdrop is mounted.
  */
 export default function CastPickerModal({ onDismiss }: { onDismiss: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   return createPortal(
     <div

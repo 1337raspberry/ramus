@@ -10,6 +10,7 @@ import { pushBackHandler } from "../lib/backHandler";
 import { useToastStore } from "../components/Toast";
 import KeyboardDoneBar from "./KeyboardDoneBar";
 import type { CrateEstimate, CrateRecipe, CrateUpdate, Playlist } from "../lib/types";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   /** Present when editing an existing crate; absent when creating one. */
@@ -110,16 +111,7 @@ export default function CrateBuilder({ existing, onCreated, onSaved, onDismiss }
     [onDismiss],
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   // Results appear only once something is typed. An empty query returns the
   // first N tags alphabetically, which is too few of ~600 to browse and only

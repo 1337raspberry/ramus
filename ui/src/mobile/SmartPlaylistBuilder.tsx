@@ -4,6 +4,7 @@ import { createSmartPlaylist, getSmartFilterChoices } from "../lib/commands";
 import { pushBackHandler } from "../lib/backHandler";
 import { useToastStore } from "../components/Toast";
 import type { FilterChoice, Playlist, SmartFilter, SmartTerm } from "../lib/types";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   onCreated: (playlist: Playlist) => void;
@@ -152,16 +153,7 @@ export default function SmartPlaylistBuilder({ onCreated, onDismiss }: Props) {
     [onDismiss],
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   const genreTitleById = useMemo(
     () => new Map((genreChoices ?? []).map((g) => [g.id, g.title])),

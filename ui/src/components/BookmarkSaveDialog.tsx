@@ -8,6 +8,7 @@ import { MAX_BOOKMARKS } from "../lib/types";
 import { describeFilters } from "../lib/filterDescribe";
 import { pushBackHandler } from "../lib/backHandler";
 import { useToastStore } from "./Toast";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   onDismiss: () => void;
@@ -33,16 +34,7 @@ export default function BookmarkSaveDialog({ onDismiss }: Props) {
     inputRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   // Android hardware-back support — the dialog can appear on mobile via the
   // filter panel's Save button, where a back press should close it rather

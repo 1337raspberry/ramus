@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { applyEqualizer, updateSettings, getEqConfig, type EqConfig } from "../lib/commands";
 import { useSettingsStore } from "../stores/settingsStore";
 import { pushBackHandler } from "../lib/backHandler";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 const DEFAULT_LABELS = ["31", "62", "125", "250", "500", "1K", "2K", "4K", "8K", "16K"];
 const DEFAULT_MAX_GAIN = 12;
@@ -168,16 +169,7 @@ export default function EqualizerPanel({ onDismiss }: Props) {
     applyDebounced(enabled, zeroed);
   }, [enabled, applyDebounced, bandCount]);
 
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   // Android hardware back closes the panel rather than falling through to
   // whatever opened it. Without this the now-playing sheet collapses out

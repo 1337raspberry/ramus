@@ -24,6 +24,7 @@ import { useIsMobile } from "../lib/useIsMobile";
 import { TabBar } from "./TabBar";
 import { HelperText } from "./HelperText";
 import { useToastStore } from "./Toast";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 const PRIVACY_POLICY_URL = "https://ramusplayer.app/privacy/";
 // Plex account settings; "Delete Account" sits at the bottom of the page. It
@@ -790,16 +791,7 @@ interface ConfirmDialogProps {
 }
 
 function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogProps) {
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [onCancel]);
+  useEscapeKey(onCancel);
 
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onCancel();

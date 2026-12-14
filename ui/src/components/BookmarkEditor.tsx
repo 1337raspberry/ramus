@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSettingsStore } from "../stores/settingsStore";
 import { filtersFromBookmark, isNameUnique } from "../lib/bookmark";
 import { MAX_BOOKMARKS, type Bookmark } from "../lib/types";
 import { describeFilters } from "../lib/filterDescribe";
+import { useEscapeKey } from "../lib/useEscapeKey";
 
 interface Props {
   onDismiss: () => void;
@@ -35,16 +36,7 @@ export default function BookmarkEditor({ onDismiss }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onDismiss();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onDismiss]);
+  useEscapeKey(onDismiss);
 
   const handleBackdrop = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) onDismiss();
