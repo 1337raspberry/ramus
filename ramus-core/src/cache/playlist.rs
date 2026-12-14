@@ -28,6 +28,22 @@ pub struct PlaylistItemRow {
     pub track_source_id: String,
 }
 
+/// Upsert of one `playlists` row from `?1..?7` = sourceId, title, smart,
+/// trackCount, durationMs, thumb, summary. The playlist listing doesn't carry
+/// `summary`, so a refresh must not blank a description already learned
+/// from a detail fetch: that's where a crate keeps its recipe, and losing it
+/// re-fetches on every open.
+const PLAYLIST_UPSERT_SQL: &str =
+    "INSERT INTO playlists (sourceId, title, smart, trackCount, durationMs, thumb, summary)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+     ON CONFLICT(sourceId) DO UPDATE SET
+         title = excluded.title,
+         smart = excluded.smart,
+         trackCount = excluded.trackCount,
+         durationMs = excluded.durationMs,
+         thumb = excluded.thumb,
+         summary = COALESCE(excluded.summary, playlists.summary)";
+
 impl CacheDatabase {
     /// Mirror the full server-side playlist list: upsert every row, drop
     /// local playlists (and their items) the server no longer has.
@@ -48,21 +64,7 @@ impl CacheDatabase {
                     tx.execute("DELETE FROM playlists WHERE id = ?1", params![id])?;
                 }
             }
-            let mut stmt = tx.prepare_cached(
-                "INSERT INTO playlists (sourceId, title, smart, trackCount, durationMs, thumb, summary)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-                 ON CONFLICT(sourceId) DO UPDATE SET
-                     title = excluded.title,
-                     smart = excluded.smart,
-                     trackCount = excluded.trackCount,
-                     durationMs = excluded.durationMs,
-                     thumb = excluded.thumb,
-                     -- The playlist listing doesn't carry `summary`, so a
-                     -- refresh must not blank a description already learned
-                     -- from a detail fetch: that's where a crate keeps its
-                     -- recipe, and losing it re-fetches on every open.
-                     summary = COALESCE(excluded.summary, playlists.summary)",
-            )?;
+            let mut stmt = tx.prepare_cached(PLAYLIST_UPSERT_SQL)?;
             for row in rows {
                 stmt.execute(params![
                     row.source_id,
@@ -84,15 +86,7 @@ impl CacheDatabase {
     pub fn upsert_playlist(&self, row: &PlaylistUpsertRow) -> Result<(), CacheError> {
         let conn = self.conn.lock();
         conn.execute(
-            "INSERT INTO playlists (sourceId, title, smart, trackCount, durationMs, thumb, summary)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-             ON CONFLICT(sourceId) DO UPDATE SET
-                 title = excluded.title,
-                 smart = excluded.smart,
-                 trackCount = excluded.trackCount,
-                 durationMs = excluded.durationMs,
-                 thumb = excluded.thumb,
-                 summary = COALESCE(excluded.summary, playlists.summary)",
+            PLAYLIST_UPSERT_SQL,
             params![
                 row.source_id,
                 row.title,
