@@ -118,56 +118,42 @@ impl CacheDatabase {
         stale_artists: &[&str],
     ) -> Result<(), CacheError> {
         let mut all_tracks: Vec<(i64, String)> = Vec::new();
+        // `(id, title)` of every track `select` matches for `ids`; `select`
+        // ends at the `IN` its placeholders fill.
+        let mut collect = |ids: &[&str], select: &str| -> Result<(), CacheError> {
+            for chunk in ids.chunks(CHUNK_SIZE) {
+                let ph = Self::placeholders(chunk.len());
+                let sql = format!("{select} IN ({ph})");
+                let params = Self::to_sql_params(chunk);
+                let mut stmt = tx.prepare(&sql)?;
+                let rows = stmt
+                    .query_map(params.as_slice(), |row| {
+                        Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+                    })?
+                    .collect::<Result<Vec<_>, _>>()?;
+                all_tracks.extend(rows);
+            }
+            Ok(())
+        };
 
         // Explicitly stale tracks.
-        for chunk in stale_tracks.chunks(CHUNK_SIZE) {
-            let ph = Self::placeholders(chunk.len());
-            let sql = format!("SELECT id, title FROM tracks WHERE sourceId IN ({ph})");
-            let params = Self::to_sql_params(chunk);
-            let mut stmt = tx.prepare(&sql)?;
-            let rows = stmt
-                .query_map(params.as_slice(), |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            all_tracks.extend(rows);
-        }
+        collect(stale_tracks, "SELECT id, title FROM tracks WHERE sourceId")?;
 
         // Tracks whose parent album is stale.
-        for chunk in stale_albums.chunks(CHUNK_SIZE) {
-            let ph = Self::placeholders(chunk.len());
-            let sql = format!(
-                "SELECT t.id, t.title FROM tracks t
+        collect(
+            stale_albums,
+            "SELECT t.id, t.title FROM tracks t
                  JOIN albums a ON a.id = t.albumId
-                 WHERE a.sourceId IN ({ph})"
-            );
-            let params = Self::to_sql_params(chunk);
-            let mut stmt = tx.prepare(&sql)?;
-            let rows = stmt
-                .query_map(params.as_slice(), |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            all_tracks.extend(rows);
-        }
+                 WHERE a.sourceId",
+        )?;
 
         // Tracks whose parent artist is stale.
-        for chunk in stale_artists.chunks(CHUNK_SIZE) {
-            let ph = Self::placeholders(chunk.len());
-            let sql = format!(
-                "SELECT t.id, t.title FROM tracks t
+        collect(
+            stale_artists,
+            "SELECT t.id, t.title FROM tracks t
                  JOIN artists ar ON ar.id = t.artistId
-                 WHERE ar.sourceId IN ({ph})"
-            );
-            let params = Self::to_sql_params(chunk);
-            let mut stmt = tx.prepare(&sql)?;
-            let rows = stmt
-                .query_map(params.as_slice(), |row| {
-                    Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
-                })?
-                .collect::<Result<Vec<_>, _>>()?;
-            all_tracks.extend(rows);
-        }
+                 WHERE ar.sourceId",
+        )?;
 
         // A track may appear in more than one set.
         all_tracks.sort_unstable_by_key(|(id, _)| *id);
@@ -421,5 +407,31 @@ mod tests {
         assert_eq!(stats.artist_count, 0);
         assert_eq!(stats.album_count, 0);
         assert_eq!(stats.track_count, 0);
+    }
+
+    #[test]
+    fn test_prune_cascades_clear_fts_rows() {
+        let db = setup();
+        let ar1 = seed_artist(&db, "ar1", "Radiohead");
+        let ar2 = seed_artist(&db, "ar2", "Bjork");
+        let al1 = seed_album(&db, "al1", "OK Computer", ar1);
+        let al2 = seed_album(&db, "al2", "Kid A", ar1);
+        let al3 = seed_album(&db, "al3", "Homogenic", ar2);
+        seed_track(&db, "tr1", "Paranoid Android", al1, ar1);
+        seed_track(&db, "tr2", "Idioteque", al2, ar1);
+        seed_track(&db, "tr3", "Joga", al3, ar2);
+
+        // Every track is still listed: tr2 goes only through its album and
+        // tr3 only through its artist.
+        db.prune_removed(
+            &id_set(&["ar1"]),
+            &id_set(&["al1", "al3"]),
+            &id_set(&["tr1", "tr2", "tr3"]),
+        )
+        .unwrap();
+
+        assert_eq!(db.search_tracks_fts("paranoid").unwrap().len(), 1);
+        assert!(db.search_tracks_fts("idioteque").unwrap().is_empty());
+        assert!(db.search_tracks_fts("joga").unwrap().is_empty());
     }
 }
