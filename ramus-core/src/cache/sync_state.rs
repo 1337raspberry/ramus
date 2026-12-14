@@ -23,9 +23,11 @@ impl AlbumUserState {
 }
 
 impl CacheDatabase {
-    pub fn all_artist_timestamps(&self) -> Result<HashMap<String, CachedItemInfo>, CacheError> {
+    /// `sourceId → (id, updatedAt)` for every row of `sql`'s table. `sql`
+    /// must select exactly those three columns in that order.
+    fn item_timestamps(&self, sql: &str) -> Result<HashMap<String, CachedItemInfo>, CacheError> {
         let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT sourceId, id, updatedAt FROM artists")?;
+        let mut stmt = conn.prepare(sql)?;
         let rows = stmt.query_map([], |row| {
             Ok((
                 row.get::<_, String>(0)?,
@@ -41,6 +43,10 @@ impl CacheDatabase {
             map.insert(sid, info);
         }
         Ok(map)
+    }
+
+    pub fn all_artist_timestamps(&self) -> Result<HashMap<String, CachedItemInfo>, CacheError> {
+        self.item_timestamps("SELECT sourceId, id, updatedAt FROM artists")
     }
 
     pub fn all_album_timestamps(&self) -> Result<HashMap<String, CachedAlbumInfo>, CacheError> {
@@ -77,23 +83,7 @@ impl CacheDatabase {
     }
 
     pub fn all_track_timestamps(&self) -> Result<HashMap<String, CachedItemInfo>, CacheError> {
-        let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT sourceId, id, updatedAt FROM tracks")?;
-        let rows = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                CachedItemInfo {
-                    id: row.get(1)?,
-                    updated_at: row.get(2)?,
-                },
-            ))
-        })?;
-        let mut map = HashMap::new();
-        for row in rows {
-            let (sid, info) = row?;
-            map.insert(sid, info);
-        }
-        Ok(map)
+        self.item_timestamps("SELECT sourceId, id, updatedAt FROM tracks")
     }
 
     pub fn artist_id(&self, source_id: &str) -> Result<Option<i64>, CacheError> {
