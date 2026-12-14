@@ -6,6 +6,7 @@ import ServerPicker from "./ServerPicker";
 import LibraryPicker from "./LibraryPicker";
 import StyleToggle from "./StyleToggle";
 import InitialSync from "./InitialSync";
+import { loadStoredJson, removeStored, saveStoredJson } from "../../lib/storedJson";
 
 type Step = "signIn" | "discoverServers" | "selectLibrary" | "styleToggle" | "initialSync";
 
@@ -22,25 +23,15 @@ interface PersistedState {
 }
 
 function loadPersisted(): PersistedState | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as PersistedState;
-  } catch {
-    return null;
-  }
+  return loadStoredJson<PersistedState>(STORAGE_KEY);
 }
 
 function savePersisted(state: PersistedState) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {}
+  saveStoredJson(STORAGE_KEY, state);
 }
 
 export function clearOnboardingStorage() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {}
+  removeStored(STORAGE_KEY);
 }
 
 interface Props {

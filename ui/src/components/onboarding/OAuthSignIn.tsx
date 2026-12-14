@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { startOauth, pollOauth } from "../../lib/commands";
 import ramusLogo from "../../assets/ramus-logo.png";
+import { loadStoredJson, removeStored, saveStoredJson } from "../../lib/storedJson";
 
 // Pin state survives a webview reload so polling resumes automatically
 // when the user returns from the browser after completing the OAuth
@@ -17,25 +18,15 @@ interface PersistedPin {
 }
 
 function loadPin(): PersistedPin | null {
-  try {
-    const raw = localStorage.getItem(PIN_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as PersistedPin;
-  } catch {
-    return null;
-  }
+  return loadStoredJson<PersistedPin>(PIN_STORAGE_KEY);
 }
 
 function savePin(p: PersistedPin) {
-  try {
-    localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(p));
-  } catch {}
+  saveStoredJson(PIN_STORAGE_KEY, p);
 }
 
 export function clearPin() {
-  try {
-    localStorage.removeItem(PIN_STORAGE_KEY);
-  } catch {}
+  removeStored(PIN_STORAGE_KEY);
 }
 
 interface Props {
