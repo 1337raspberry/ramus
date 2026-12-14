@@ -36,6 +36,17 @@ class LibmpvSimplePlayer(
         ?: throw IllegalStateException("MPVLib.create returned null — libmpv failed to allocate")
 
     private var queue: MutableList<MediaItem> = mutableListOf()
+    // Bumped by every change to `queue`; keys `playlistState`.
+    private var queueVersion = 0
+    // getState() runs on every position tick, and giving a State its
+    // playlist costs O(queue): one MediaItemData per entry, then Media3's
+    // UID check and a new PlaylistTimeline. This State carries only the
+    // playlist and is rebuilt when the queue or duration changes; each tick
+    // derives from it with buildUpon(), which reuses the playlist and
+    // timeline by reference (Timeline.equals short-circuits on the same
+    // instance, so the diff stays cheap too).
+    private var playlistState: State? = null
+    private var playlistStateKey: Pair<Int, Long>? = null
     private var currentIndex: Int = C.INDEX_UNSET
     private var positionMs: Long = 0L
     private var durationMs: Long = C.TIME_UNSET
@@ -142,23 +153,12 @@ class LibmpvSimplePlayer(
     // -----------------------------------------------------------------
 
     override fun getState(): State {
-        // Media3 requires every MediaItemData UID in a playlist to be unique, and
-        // throws IllegalArgumentException from the State builder otherwise — on the
-        // main thread, so it takes the process down. A queue may legitimately hold
-        // the same track more than once (queueing an album twice, "Play Next" on
-        // something already queued, or a server playlist that repeats a track), so
-        // the media id alone is not a safe UID. Suffix only the repeats, leaving the
-        // common case with stable ids that Media3 can diff across state updates.
-        val uidCounts = HashMap<String, Int>()
-        val items = queue.map { item ->
-            val base = item.mediaId.ifEmpty { item.hashCode().toString() }
-            val occurrence = uidCounts.merge(base, 1, Int::plus) ?: 1
-            val uid = if (occurrence == 1) base else "$base#$occurrence"
-            MediaItemData.Builder(uid)
-                .setMediaItem(item)
-                .setDurationUs(if (durationMs > 0) durationMs * 1000L else C.TIME_UNSET)
-                .build()
-        }
+        val key = queueVersion to durationMs
+        val base = playlistState?.takeIf { playlistStateKey == key }
+            ?: State.Builder().setPlaylist(buildPlaylist()).build().also {
+                playlistState = it
+                playlistStateKey = key
+            }
         val playbackState = when {
             // Media3 requires a non-null playerError to imply STATE_IDLE
             // (the State builder rejects any other combination).
@@ -178,9 +178,8 @@ class LibmpvSimplePlayer(
             playbackState != Player.STATE_ENDED
         val safeIndex = if (queue.isEmpty()) 0
             else currentIndex.coerceIn(0, queue.size - 1)
-        return State.Builder()
+        return base.buildUpon()
             .setAvailableCommands(AUDIO_COMMANDS)
-            .setPlaylist(items)
             .setCurrentMediaItemIndex(safeIndex)
             .setContentPositionMs(positionMs)
             .setIsLoading(isLoading)
@@ -189,6 +188,26 @@ class LibmpvSimplePlayer(
             .setPlayerError(lastError)
             .setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES)
             .build()
+    }
+
+    private fun buildPlaylist(): List<MediaItemData> {
+        // Media3 requires every MediaItemData UID in a playlist to be unique, and
+        // throws IllegalArgumentException from the State builder otherwise — on the
+        // main thread, so it takes the process down. A queue may legitimately hold
+        // the same track more than once (queueing an album twice, "Play Next" on
+        // something already queued, or a server playlist that repeats a track), so
+        // the media id alone is not a safe UID. Suffix only the repeats, leaving the
+        // common case with stable ids that Media3 can diff across state updates.
+        val uidCounts = HashMap<String, Int>()
+        return queue.map { item ->
+            val base = item.mediaId.ifEmpty { item.hashCode().toString() }
+            val occurrence = uidCounts.merge(base, 1, Int::plus) ?: 1
+            val uid = if (occurrence == 1) base else "$base#$occurrence"
+            MediaItemData.Builder(uid)
+                .setMediaItem(item)
+                .setDurationUs(if (durationMs > 0) durationMs * 1000L else C.TIME_UNSET)
+                .build()
+        }
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
@@ -252,6 +271,7 @@ class LibmpvSimplePlayer(
         lastInterruptAtMs = SystemClock.elapsedRealtime()
         lastError = null
         queue = mediaItems.toMutableList()
+        queueVersion++
         currentIndex = startIndex.coerceIn(0, mediaItems.size.coerceAtLeast(1) - 1)
         fileLoaded = false
         positionMs = 0L
@@ -284,6 +304,7 @@ class LibmpvSimplePlayer(
             mpv.command(arrayOf("loadfile", url, "append"))
             queue.add(insertAt + offset, item)
         }
+        queueVersion++
         // Move appended entries into position if not appending to the tail.
         if (insertAt < queue.size - mediaItems.size) {
             val originalTail = queue.size - mediaItems.size
@@ -320,6 +341,7 @@ class LibmpvSimplePlayer(
                 queue.removeAt(i)
             }
         }
+        queueVersion++
         return Futures.immediateVoidFuture()
     }
 
@@ -343,6 +365,7 @@ class LibmpvSimplePlayer(
         val moved = queue.subList(fromIndex, toIndex).toList()
         queue.subList(fromIndex, toIndex).clear()
         queue.addAll(newIndex.coerceIn(0, queue.size), moved)
+        queueVersion++
         return Futures.immediateVoidFuture()
     }
 
@@ -392,6 +415,7 @@ class LibmpvSimplePlayer(
         if (idx !in queue.indices) return
         val existing = queue[idx]
         queue[idx] = existing.buildUpon().setMediaMetadata(metadata).build()
+        queueVersion++
         runOnMain { invalidateState() }
     }
 
