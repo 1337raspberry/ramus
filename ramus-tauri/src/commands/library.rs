@@ -1,6 +1,6 @@
 use tauri::State;
 
-use ramus_core::cache::db::CacheStats;
+use ramus_core::cache::db::{CacheDatabase, CacheError, CacheStats};
 use ramus_core::genre::node::GenreNode;
 use ramus_core::genre::{display_tree_or_flat, distinct_album_count, retain_genre_albums};
 use ramus_core::models::{Album, AlbumColorInfo, AlbumFilterParams, ArtBlurColors, ArtistInfo, Track, VibrantPalette};
@@ -264,21 +264,32 @@ pub async fn get_filtered_genre_tree(
     })
 }
 
+/// Rate an item 10 (favourite) or 0 on the server, then mirror the rating
+/// locally through `write` once the server has accepted it.
+async fn set_favourite(
+    state: &AppState,
+    source_id: &str,
+    favourite: bool,
+    write: fn(&CacheDatabase, &str, Option<f64>) -> Result<(), CacheError>,
+) -> CmdResult<()> {
+    let api_rating = if favourite { 10.0 } else { 0.0 };
+    let db_rating = if favourite { Some(10.0) } else { None };
+    state
+        .client
+        .rate_item(source_id, api_rating)
+        .await
+        .map_err(|e| e.to_string())?;
+    with_cache(state, |db| write(db, source_id, db_rating))?;
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn toggle_album_favourite(
     state: State<'_, AppState>,
     source_id: String,
     favourite: bool,
 ) -> CmdResult<()> {
-    let api_rating = if favourite { 10.0 } else { 0.0 };
-    let db_rating = if favourite { Some(10.0) } else { None };
-    state
-        .client
-        .rate_item(&source_id, api_rating)
-        .await
-        .map_err(|e| e.to_string())?;
-    with_cache(&state, |db| db.update_album_rating(&source_id, db_rating))?;
-    Ok(())
+    set_favourite(&state, &source_id, favourite, CacheDatabase::update_album_rating).await
 }
 
 #[tauri::command]
@@ -287,15 +298,7 @@ pub async fn toggle_track_favourite(
     source_id: String,
     favourite: bool,
 ) -> CmdResult<()> {
-    let api_rating = if favourite { 10.0 } else { 0.0 };
-    let db_rating = if favourite { Some(10.0) } else { None };
-    state
-        .client
-        .rate_item(&source_id, api_rating)
-        .await
-        .map_err(|e| e.to_string())?;
-    with_cache(&state, |db| db.update_track_rating(&source_id, db_rating))?;
-    Ok(())
+    set_favourite(&state, &source_id, favourite, CacheDatabase::update_track_rating).await
 }
 
 /// All favourite tracks (userRating >= 10), read from the local mirror —
