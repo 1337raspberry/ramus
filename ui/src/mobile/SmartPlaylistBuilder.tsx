@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { createSmartPlaylist, getSmartFilterChoices } from "../lib/commands";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 import { useToastStore } from "../components/Toast";
 import type { FilterChoice, Playlist, SmartFilter, SmartTerm } from "../lib/types";
 import { useEscapeKey } from "../lib/useEscapeKey";
@@ -144,14 +144,7 @@ export default function SmartPlaylistBuilder({ onCreated, onDismiss }: Props) {
       .catch(() => setGenreChoices([]));
   }, []);
 
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   useEscapeKey(onDismiss);
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyEqualizer, updateSettings, getEqConfig, type EqConfig } from "../lib/commands";
 import { useSettingsStore } from "../stores/settingsStore";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 import { useEscapeKey } from "../lib/useEscapeKey";
 
 const DEFAULT_LABELS = ["31", "62", "125", "250", "500", "1K", "2K", "4K", "8K", "16K"];
@@ -175,14 +175,7 @@ export default function EqualizerPanel({ onDismiss }: Props) {
   // whatever opened it. Without this the now-playing sheet collapses out
   // from under the panel, which stays mounted and stranded on top of the
   // library. No-op on desktop, which never dispatches a back event.
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   const mouseDownOnBackdrop = useRef(false);
 

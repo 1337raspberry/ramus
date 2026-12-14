@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 type BackHandler = () => boolean;
 
 const stack: BackHandler[] = [];
@@ -15,4 +17,16 @@ export function handleAndroidBack(): boolean {
     if (stack[i]()) return true;
   }
   return false;
+}
+
+/** Hardware back runs `onBack` (and is consumed) while the caller is mounted. */
+export function useBackHandler(onBack: () => void) {
+  useEffect(
+    () =>
+      pushBackHandler(() => {
+        onBack();
+        return true;
+      }),
+    [onBack],
+  );
 }

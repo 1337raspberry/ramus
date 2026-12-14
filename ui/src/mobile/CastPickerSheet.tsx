@@ -1,7 +1,6 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import CastPickerContent from "../components/CastPickerContent";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 
 /**
  * Mobile action-sheet shell around CastPickerContent (the desktop
@@ -17,14 +16,7 @@ export default function CastPickerSheet({
   onDismiss: () => void;
 }) {
   // Hardware back closes the picker, not whatever sits underneath it.
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   return createPortal(
     <div

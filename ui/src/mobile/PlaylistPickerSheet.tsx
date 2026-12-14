@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import PlaylistPickerContent from "../components/PlaylistPickerContent";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 
 interface Props {
   /** Resolved lazily so album flows can fetch their track list on demand. */
@@ -30,14 +30,7 @@ export default function PlaylistPickerSheet({
 }: Props) {
   const [naming, setNaming] = useState(!!createOnly);
 
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   return createPortal(
     <div

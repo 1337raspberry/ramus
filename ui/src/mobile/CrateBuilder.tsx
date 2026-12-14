@@ -6,7 +6,7 @@ import {
   getGenreSuggestions,
   updateCratePlaylist,
 } from "../lib/commands";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 import { useToastStore } from "../components/Toast";
 import KeyboardDoneBar from "./KeyboardDoneBar";
 import type { CrateEstimate, CrateRecipe, CrateUpdate, Playlist } from "../lib/types";
@@ -102,14 +102,7 @@ export default function CrateBuilder({ existing, onCreated, onSaved, onDismiss }
     [genre, includeSubgenres, hotPerAlbum, unplayedOnly, count],
   );
 
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   useEscapeKey(onDismiss);
 

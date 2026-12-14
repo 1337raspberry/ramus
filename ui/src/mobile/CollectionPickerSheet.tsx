@@ -1,8 +1,7 @@
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { Album } from "../lib/types";
 import CollectionPickerContent from "../components/CollectionPickerContent";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 
 interface Props {
   album: Album;
@@ -20,14 +19,7 @@ interface Props {
  */
 export default function CollectionPickerSheet({ album, overSheet, onDismiss }: Props) {
   // Hardware back closes the picker, not whatever sits underneath it.
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   return createPortal(
     <div

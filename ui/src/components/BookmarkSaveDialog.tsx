@@ -6,7 +6,7 @@ import { filtersToIPC } from "../lib/filters";
 import { isNameUnique, makeBookmark } from "../lib/bookmark";
 import { MAX_BOOKMARKS } from "../lib/types";
 import { describeFilters } from "../lib/filterDescribe";
-import { pushBackHandler } from "../lib/backHandler";
+import { useBackHandler } from "../lib/backHandler";
 import { useToastStore } from "./Toast";
 import { useEscapeKey } from "../lib/useEscapeKey";
 
@@ -39,14 +39,7 @@ export default function BookmarkSaveDialog({ onDismiss }: Props) {
   // Android hardware-back support — the dialog can appear on mobile via the
   // filter panel's Save button, where a back press should close it rather
   // than the underlying filter panel.
-  useEffect(
-    () =>
-      pushBackHandler(() => {
-        onDismiss();
-        return true;
-      }),
-    [onDismiss],
-  );
+  useBackHandler(onDismiss);
 
   const summary = useMemo(() => describeFilters(filters), [filters]);
 
