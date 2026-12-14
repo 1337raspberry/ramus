@@ -74,6 +74,12 @@ class MpvBridgePlugin: Plugin {
         self.webView = webview
         setRootOrientations(Self.everydayOrientations)
         webview.scrollView.keyboardDismissMode = .interactive
+        // iOS 26 dims and blurs the top of a scroll view under the status
+        // bar. The outer scroll view never scrolls (see `scrollPin`), so
+        // the effect only darkens the page's own backdrop there.
+        if #available(iOS 26.0, *) {
+            webview.scrollView.topEdgeEffect.isHidden = true
+        }
         webview.overrideUserInterfaceStyle = .dark
         Self.removeInputAccessoryView()
         installKeyboardInsetObserver()

@@ -28,7 +28,7 @@ final class ColorResolutionTests: XCTestCase {
 
     func testSavedArtCornersAreOnlyToned() {
         let r = colors(source: "art").resolved(cover: nil)
-        XCTAssertEqual(r.topLeft, "782125")
+        XCTAssertEqual(r.topLeft, "851a1f")
         XCTAssertEqual(r.accent, "3ddb7a")
         XCTAssertEqual(r.source, "art")
     }
@@ -40,13 +40,13 @@ final class ColorResolutionTests: XCTestCase {
         )
         let r = server.resolved(cover: redCover())
         XCTAssertEqual(r.source, "art")
-        XCTAssertEqual([r.topLeft, r.topRight, r.bottomRight, r.bottomLeft], Array(repeating: "782125", count: 4))
+        XCTAssertEqual([r.topLeft, r.topRight, r.bottomRight, r.bottomLeft], Array(repeating: "851a1f", count: 4))
     }
 
     func testServerCornersWithoutACoverAreToned() {
         let r = colors(source: "server").resolved(cover: nil)
         XCTAssertEqual(r.source, "server")
-        XCTAssertEqual(r.topLeft, "782125")
+        XCTAssertEqual(r.topLeft, "851a1f")
     }
 
     func testTheBrandGradientIsLeftAlone() {

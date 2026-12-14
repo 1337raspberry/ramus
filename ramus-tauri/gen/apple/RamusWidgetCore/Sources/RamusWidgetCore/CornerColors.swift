@@ -55,6 +55,9 @@ public enum CornerColors {
         }
 
         func scaled(_ s: Double) -> Rgb { Rgb(r: r * s, g: g * s, b: b * s) }
+        /// The same amount off every channel, clamped at zero: darker
+        /// without the loss of chroma that scaling brings.
+        func darkened(by d: Double) -> Rgb { Rgb(r: max(0, r - d), g: max(0, g - d), b: max(0, b - d)) }
         func mixed(_ o: Rgb, _ t: Double) -> Rgb {
             Rgb(r: r * (1 - t) + o.r * t, g: g * (1 - t) + o.g * t, b: b * (1 - t) + o.b * t)
         }
@@ -140,10 +143,12 @@ public enum CornerColors {
             out = out.scaled(minVividLevel / hi)
         } else {
             let ceiling = paleCeiling + (vividCeiling - paleCeiling) * min(1, chroma / ceilingChromaRef)
-            if hi > ceiling { out = out.scaled(ceiling / hi) }
+            if hi > ceiling { out = out.darkened(by: hi - ceiling) }
         }
 
-        // Perceptual brightness cap.
+        // Perceptual brightness cap; a channel clamped at zero leaves the
+        // luma above the cap, so scale the rest of the way.
+        if out.luma > lumaCap { out = out.darkened(by: out.luma - lumaCap) }
         if out.luma > lumaCap { out = out.scaled(lumaCap / out.luma) }
 
         // Chroma cap.
@@ -204,9 +209,13 @@ public enum CornerColors {
 
 /// The tone pass the app applies when it paints corner colours behind its
 /// player on a high-dynamic-range iPhone screen: saturation, then
-/// brightness, then the backdrop drawn at 80 % over the sheet's base.
+/// brightness, then the backdrop drawn at 80 % over the sheet's base
+/// (`ui/src/lib/ultraBlurTone.ts`). Saturation follows a vibrance curve,
+/// from `saturationDull` at zero chroma to `saturationVivid` at the
+/// extraction's chroma cap and beyond.
 public enum BackdropTone {
-    static let saturation = 1.05
+    static let saturationDull = 1.9
+    static let saturationVivid = 1.3
     static let brightness = 0.9
     static let opacity = 0.8
     static let base: (r: Double, g: Double, b: Double) = (10, 10, 12)
@@ -216,6 +225,8 @@ public enum BackdropTone {
         let v = UInt32(h, radix: 16) ?? 0
         let r = Double((v >> 16) & 0xff), g = Double((v >> 8) & 0xff), b = Double(v & 0xff)
         let grey = (r + g + b) / 3
+        let t = min(1, (max(r, g, b) - min(r, g, b)) / 255 / CornerColors.chromaCap)
+        let saturation = saturationDull + (saturationVivid - saturationDull) * t
         func adjust(_ c: Double) -> Double {
             max(0, min(255, ((grey + (c - grey) * saturation) * brightness).rounded()))
         }

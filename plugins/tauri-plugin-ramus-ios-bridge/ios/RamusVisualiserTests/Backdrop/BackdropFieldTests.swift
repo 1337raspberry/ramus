@@ -27,17 +27,17 @@ final class BackdropFieldTests: XCTestCase {
         XCTAssertEqual(BackdropField.falloff(1.2), 0)
     }
 
-    /// ramus `adjustedRgb`, SDR (saturation 1.3) and HDR (saturation 1.05,
-    /// brightness 0.9); expected values from ramus's formula run in Node.
+    /// ramus `adjustedRgb`, SDR and HDR (vibrance 1.9 → 1.3, HDR brightness
+    /// 0.9); expected values from ramus's formula run in Node.
     func testTonePassMatchesRamus() {
         let cases: [(String, [UInt8], [UInt8])] = [
-            ("853e43", [147, 54, 61], [122, 55, 59]),
-            ("875147", [147, 77, 64], [123, 72, 63]),
-            ("853646", [147, 45, 65], [122, 47, 62]),
-            ("854256", [144, 57, 83], [121, 58, 77]),
-            ("ff0000", [255, 0, 0], [237, 0, 0]),
-            ("282829", [40, 40, 41], [36, 36, 37]),
-            ("8a7f17", [151, 136, 1], [126, 116, 17]),
+            ("853e43", [157, 49, 56], [141, 44, 51]),
+            ("875147", [157, 73, 57], [142, 65, 51]),
+            ("853646", [156, 39, 62], [140, 35, 56]),
+            ("854256", [154, 50, 81], [138, 45, 73]),
+            ("ff0000", [255, 0, 0], [255, 0, 0]),
+            ("282829", [40, 40, 42], [36, 36, 37]),
+            ("8a7f17", [151, 136, 1], [136, 123, 1]),
         ]
         for (hex, sdr, hdr) in cases {
             let c = BackdropColor(hex: hex)!
@@ -85,8 +85,8 @@ final class BackdropFieldTests: XCTestCase {
 
     func testFieldColorsComeFromTheTonePass() {
         let colors = BackdropFieldColors(.brandDefault, tone: .sdr)
-        XCTAssertEqual(colors.topLeft, SIMD3(147, 54, 61))
-        XCTAssertEqual(colors.bottomRight, SIMD3(144, 57, 83))
+        XCTAssertEqual(colors.topLeft, SIMD3(157, 49, 56))
+        XCTAssertEqual(colors.bottomRight, SIMD3(154, 50, 81))
     }
 
     func testMixedInterpolatesFromTheFirst() {

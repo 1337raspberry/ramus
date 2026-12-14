@@ -28,7 +28,7 @@ final class CornerColorsTests: XCTestCase {
 
     func testAFeatureInOneCornerKeepsItsHue() {
         let c = corners { x, y in x >= 96 && y < 32 ? (40, 200, 70) : (170, 40, 45) }
-        XCTAssertEqual(c, ["a02d32", "459d3e", "a02d32", "a02d32"])
+        XCTAssertEqual(c, ["a02d32", "439e3c", "a02d32", "a02d32"])
     }
 
     func testAGradientSplitsAcrossCorners() {
@@ -36,7 +36,7 @@ final class CornerColorsTests: XCTestCase {
             let fx = Double(x) / 127, fy = Double(y) / 127
             return (Int((fx * 230).rounded()), Int((fx * 210).rounded()), Int((220 - fx * 200 - fy * 20).rounded()))
         }
-        XCTAssertEqual(c, ["302ea0", "8b7f20", "8c801a", "2d2a9d"])
+        XCTAssertEqual(c, ["302ea0", "877a14", "877a14", "2d2a9d"])
     }
 
     func testNearBlackLiftsToCharcoal() {
@@ -46,14 +46,14 @@ final class CornerColorsTests: XCTestCase {
 
     func testAPaleSkyIsPulledDown() {
         let c = corners { _, y in y < 64 ? (215, 225, 240) : (30, 34, 28) }
-        XCTAssertEqual(c, ["737981", "737981", "262a24", "262a24"])
+        XCTAssertEqual(c, ["6f7988", "6f7988", "262a24", "262a24"])
     }
 
     func testSaturatedQuadrantsAreCapped() {
         let c = corners { x, y in
             x < 64 ? (y < 64 ? (250, 20, 20) : (20, 20, 250)) : (y < 64 ? (250, 240, 10) : (20, 230, 30))
         }
-        XCTAssertEqual(c, ["9e2b2b", "847f11", "25982b", "2b2b9e"])
+        XCTAssertEqual(c, ["932020", "847c11", "1e9121", "202093"])
     }
 
     func testAnImageIsDownscaledBeforeExtraction() throws {
@@ -79,8 +79,10 @@ final class CornerColorsTests: XCTestCase {
 
 final class BackdropToneTests: XCTestCase {
     func testToneMatchesTheAppsBackdropOnAnHDRPhone() {
-        // Saturation ×1.05, brightness ×0.9, then 80 % over the sheet's #0a0a0c.
-        XCTAssertEqual(BackdropTone.display("a02d32"), "782125")
+        // Saturation by chroma (×1.9 dull → ×1.3 at the chroma cap),
+        // brightness ×0.9, then 80 % over the sheet's #0a0a0c.
+        XCTAssertEqual(BackdropTone.display("a02d32"), "851a1f")
+        XCTAssertEqual(BackdropTone.display("8c7354"), "735632")
         XCTAssertEqual(BackdropTone.display("#282828"), "1f1f1f")
     }
 }

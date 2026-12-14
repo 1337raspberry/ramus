@@ -6,23 +6,39 @@ import simd
 /// The backdrop's tone: how far the corner colours are saturated and
 /// brightened, and how opaque the field is over the page colour. These are
 /// ramus's two display profiles
-/// (`ui/src/components/UltraBlurBackground.tsx` `SATURATION` and
+/// (`ui/src/lib/ultraBlurTone.ts` `SATURATION_DULL`, `SATURATION_VIVID` and
 /// `BRIGHTNESS`, `ui/src/styles.css` `--ultrablur-opacity`), which it picks
 /// with the `dynamic-range` media query.
 struct BackdropTone: Equatable {
+    /// The boost for a colour at or past `vibranceChromaRef`.
     var saturation: Double
+    /// The boost for a colour with no chroma; between the two it is linear
+    /// in chroma (a vibrance curve).
+    var dullSaturation: Double
     var brightness: Double
     var opacity: Double
 
-    static let sdr = BackdropTone(saturation: 1.3, brightness: 1.0, opacity: 0.95)
-    static let hdr = BackdropTone(saturation: 1.05, brightness: 0.9, opacity: 0.8)
+    /// ramus's extraction chroma cap (`ui/src/lib/blurArt.ts` `CHROMA_CAP`).
+    static let vibranceChromaRef = 0.45
 
-    /// Saturation as a per-channel blend away from the RGB mean, then
-    /// brightness as a scalar multiply, rounded and clamped to 8 bits
-    /// (ramus `ui/src/components/UltraBlurBackground.tsx`, `adjustedRgb`).
+    init(saturation: Double, dullSaturation: Double? = nil, brightness: Double, opacity: Double) {
+        self.saturation = saturation
+        self.dullSaturation = dullSaturation ?? saturation
+        self.brightness = brightness
+        self.opacity = opacity
+    }
+
+    static let sdr = BackdropTone(saturation: 1.3, dullSaturation: 1.9, brightness: 1.0, opacity: 0.95)
+    static let hdr = BackdropTone(saturation: 1.3, dullSaturation: 1.9, brightness: 0.9, opacity: 0.8)
+
+    /// Saturation as a per-channel blend away from the RGB mean, by the
+    /// colour's chroma, then brightness as a scalar multiply, rounded and
+    /// clamped to 8 bits (ramus `ui/src/lib/ultraBlurTone.ts`, `adjustedRgb`).
     func adjusted(_ c: BackdropColor) -> BackdropColor {
         let r = Double(c.red), g = Double(c.green), b = Double(c.blue)
         let grey = (r + g + b) / 3
+        let t = min(1, (max(r, g, b) - min(r, g, b)) / 255 / Self.vibranceChromaRef)
+        let saturation = dullSaturation + (self.saturation - dullSaturation) * t
         func channel(_ v: Double) -> UInt8 {
             UInt8(max(0, min(255, ((grey + (v - grey) * saturation) * brightness).rounded())))
         }

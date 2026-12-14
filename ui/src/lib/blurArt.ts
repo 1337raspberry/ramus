@@ -118,8 +118,10 @@ const CONTEXT_CHROMA_GATE = 0.07;
  * Final chroma cap. The display pass multiplies saturation, so a
  * fully-saturated corner would get slammed to the gamut edge (neon).
  * Capping chroma here keeps the post-boost result rich but not harsh.
+ * The display pass's vibrance curve (`ultraBlurTone.ts`) reaches its
+ * smallest boost at this chroma.
  */
-const CHROMA_CAP = 0.45;
+export const CHROMA_CAP = 0.45;
 
 interface Rgb {
   r: number;
@@ -258,16 +260,15 @@ function poolCorner(cells: Rgb[], xs: number[], ys: number[], mean: Rgb): Rgb {
     // Chroma-scaled channel ceiling for pale colours.
     const ceiling =
       PALE_CEILING + (VIVID_CEILING - PALE_CEILING) * Math.min(1, chroma / CEILING_CHROMA_REF);
-    if (max > ceiling) {
-      const scale = ceiling / max;
-      out = { r: out.r * scale, g: out.g * scale, b: out.b * scale };
-    }
+    if (max > ceiling) out = darkenBy(out, max - ceiling);
   }
 
-  // Perceptual brightness cap (luminous hues like yellow/cyan).
-  const luma = 0.299 * out.r + 0.587 * out.g + 0.114 * out.b;
-  if (luma > LUMA_CAP) {
-    const scale = LUMA_CAP / luma;
+  // Perceptual brightness cap (luminous hues like yellow/cyan). A channel
+  // clamped at zero by the subtraction leaves the luma above the cap, so
+  // scale the rest of the way.
+  if (lumaOf(out) > LUMA_CAP) out = darkenBy(out, lumaOf(out) - LUMA_CAP);
+  if (lumaOf(out) > LUMA_CAP) {
+    const scale = LUMA_CAP / lumaOf(out);
     out = { r: out.r * scale, g: out.g * scale, b: out.b * scale };
   }
 
@@ -284,12 +285,30 @@ function poolCorner(cells: Rgb[], xs: number[], ys: number[], mean: Rgb): Rgb {
   }
 
   // Additive luma floor: near-black lifts to charcoal (see LUMA_FLOOR).
-  const outLuma = 0.299 * out.r + 0.587 * out.g + 0.114 * out.b;
+  const outLuma = lumaOf(out);
   if (outLuma < LUMA_FLOOR) {
     const add = LUMA_FLOOR - outLuma;
     out = { r: out.r + add, g: out.g + add, b: out.b + add };
   }
   return out;
+}
+
+/**
+ * Darken by subtracting the same amount from every channel, clamped at
+ * zero. Scaling the channels instead would shrink chroma (max − min) in
+ * proportion to the brightness, so a light tan pulled into the dark band
+ * would come out a dull brown; subtracting keeps the colour's chroma.
+ */
+function darkenBy(c: Rgb, amount: number): Rgb {
+  return {
+    r: Math.max(0, c.r - amount),
+    g: Math.max(0, c.g - amount),
+    b: Math.max(0, c.b - amount),
+  };
+}
+
+function lumaOf(c: Rgb): number {
+  return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
 }
 
 function toHex(c: Rgb): string {
