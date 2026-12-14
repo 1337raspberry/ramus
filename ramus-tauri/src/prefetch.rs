@@ -552,6 +552,17 @@ async fn worker_loop(
     shared: Arc<Mutex<Shared>>,
 ) {
     let mut cycle_task: Option<JoinHandle<()>> = None;
+    let start_cycle = |generation, is_skip| {
+        spawn_cycle(
+            player.clone(),
+            http.clone(),
+            app.clone(),
+            shared_gen.clone(),
+            shared.clone(),
+            generation,
+            is_skip,
+        )
+    };
 
     while let Some(cmd) = rx.recv().await {
         match cmd {
@@ -567,15 +578,7 @@ async fn worker_loop(
                 let idle = cycle_task.as_ref().is_none_or(|h| h.is_finished());
                 if idle {
                     log::debug!("prefetch: natural advance, starting cycle gen={generation}");
-                    cycle_task = Some(spawn_cycle(
-                        player.clone(),
-                        http.clone(),
-                        app.clone(),
-                        shared_gen.clone(),
-                        shared.clone(),
-                        generation,
-                        false,
-                    ));
+                    cycle_task = Some(start_cycle(generation, false));
                 }
             }
             PrefetchCmd::Skipped { generation } => {
@@ -583,29 +586,13 @@ async fn worker_loop(
                     h.abort();
                 }
                 log::debug!("prefetch: skip, starting cycle gen={generation}");
-                cycle_task = Some(spawn_cycle(
-                    player.clone(),
-                    http.clone(),
-                    app.clone(),
-                    shared_gen.clone(),
-                    shared.clone(),
-                    generation,
-                    true,
-                ));
+                cycle_task = Some(start_cycle(generation, true));
             }
             PrefetchCmd::UserDownloadQueued { generation } => {
                 let idle = cycle_task.as_ref().is_none_or(|h| h.is_finished());
                 if idle {
                     log::debug!("downloads: user queue wake, starting cycle gen={generation}");
-                    cycle_task = Some(spawn_cycle(
-                        player.clone(),
-                        http.clone(),
-                        app.clone(),
-                        shared_gen.clone(),
-                        shared.clone(),
-                        generation,
-                        false,
-                    ));
+                    cycle_task = Some(start_cycle(generation, false));
                 }
                 // Busy: current cycle's next iteration drains user queue.
             }
@@ -619,15 +606,7 @@ async fn worker_loop(
                 shared.lock().in_progress = None;
                 emit_downloads_changed(&app);
                 log::debug!("downloads: user cancel, restarting cycle gen={generation}");
-                cycle_task = Some(spawn_cycle(
-                    player.clone(),
-                    http.clone(),
-                    app.clone(),
-                    shared_gen.clone(),
-                    shared.clone(),
-                    generation,
-                    false,
-                ));
+                cycle_task = Some(start_cycle(generation, false));
             }
         }
     }
