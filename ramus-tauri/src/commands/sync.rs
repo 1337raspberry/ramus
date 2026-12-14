@@ -21,7 +21,7 @@ use super::CmdResult;
 /// panic unwind, or runtime cancellation. Callers must move the guard into
 /// the spawned future, not forget it: a bare end-of-task atomic store would
 /// leave the flag stuck on `true` forever if the task didn't reach it.
-struct SyncGuard(Arc<AtomicBool>);
+pub(crate) struct SyncGuard(Arc<AtomicBool>);
 
 impl Drop for SyncGuard {
     fn drop(&mut self) {
@@ -29,7 +29,7 @@ impl Drop for SyncGuard {
     }
 }
 
-fn acquire_sync_guard(flag: &Arc<AtomicBool>) -> CmdResult<SyncGuard> {
+pub(crate) fn acquire_sync_guard(flag: &Arc<AtomicBool>) -> CmdResult<SyncGuard> {
     if flag
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
         .is_err()
@@ -47,7 +47,7 @@ pub(crate) fn get_library_key() -> CmdResult<String> {
         .ok_or_else(|| "No library selected".into())
 }
 
-fn update_last_sync_time(settings: &Arc<RwLock<Settings>>) {
+pub(crate) fn update_last_sync_time(settings: &Arc<RwLock<Settings>>) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -61,7 +61,7 @@ fn update_last_sync_time(settings: &Arc<RwLock<Settings>>) {
 /// invalidation) settle instead of hanging on the last progress value.
 /// Generic detail on purpose — sync errors can wrap reqwest errors whose
 /// Display includes the full URL.
-fn emit_sync_error(app: &AppHandle) {
+pub(crate) fn emit_sync_error(app: &AppHandle) {
     events::emit_sync_progress(
         app,
         ramus_core::cache::sync::SyncProgress {

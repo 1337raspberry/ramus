@@ -1,25 +1,14 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use parking_lot::{Mutex, RwLock};
 use tauri::AppHandle;
 
-use ramus_core::cache::sync::{SyncEngine, SyncPhase, SyncProgress};
+use ramus_core::cache::sync::SyncEngine;
 use ramus_core::models::Settings;
 
-/// RAII guard that resets the shared `sync_in_progress` atomic on drop —
-/// covering panic-unwind in addition to normal completion. A bare
-/// `store(false)` after the `await` would leak the flag forever if the
-/// sync future panicked, blocking every subsequent auto-sync.
-/// Mirrors the guard in `commands/sync.rs`.
-struct SyncGuard(Arc<AtomicBool>);
-
-impl Drop for SyncGuard {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::Release);
-    }
-}
+use crate::commands::sync::{acquire_sync_guard, emit_sync_error, update_last_sync_time};
 
 /// Spawns a background task that periodically runs incremental sync
 /// based on the `sync_interval_hours` setting.
@@ -79,15 +68,13 @@ async fn auto_sync_loop(
             continue;
         };
 
-        // Skip if a manual sync is already running.
-        if sync_in_progress
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .is_err()
-        {
+        // Skip if a manual sync is already running. The guard resets the
+        // flag on drop, panic-unwind included, so a failed sync can't block
+        // every later one.
+        let Ok(_guard) = acquire_sync_guard(&sync_in_progress) else {
             log::info!("auto-sync: skipping, sync already in progress");
             continue;
-        }
-        let _guard = SyncGuard(sync_in_progress.clone());
+        };
 
         let sync = SyncEngine::new(cache, client);
 
@@ -112,27 +99,11 @@ async fn auto_sync_loop(
             Ok(_) => log::info!("auto-sync: completed successfully"),
             Err(e) => {
                 log::warn!("auto-sync: failed: {e}");
-                // Generic detail on purpose — sync errors can wrap reqwest
-                // errors whose Display includes the full URL.
-                crate::events::emit_sync_progress(
-                    &app,
-                    SyncProgress {
-                        phase: SyncPhase::Error,
-                        current: 0,
-                        total: 0,
-                        detail: "Sync failed".to_string(),
-                    },
-                );
+                emit_sync_error(&app);
                 continue;
             }
         }
 
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_secs() as i64;
-        let mut s = settings.write();
-        s.last_sync_time_secs = now;
-        let _ = ramus_core::settings::save(&s);
+        update_last_sync_time(&settings);
     }
 }
