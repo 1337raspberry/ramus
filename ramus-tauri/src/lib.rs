@@ -1813,5 +1813,17 @@ pub fn run() {
                     }
                 }
             }
+            // tao ends an Android process with `std::process::exit` right
+            // after this event. libc's exit runs global destructors while the
+            // WebView's and libmpv's threads are still running, and one of
+            // them then locks a destroyed mutex: a FORTIFY abort on every
+            // close. Android ends app processes by killing them outright, so
+            // skip the destructors the same way. The queue was flushed at
+            // ExitRequested.
+            #[cfg(target_os = "android")]
+            if let tauri::RunEvent::Exit = event {
+                // SAFETY: `_exit` takes no pointers and never returns.
+                unsafe { libc::_exit(0) };
+            }
         });
 }
