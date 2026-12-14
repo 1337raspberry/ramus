@@ -18,11 +18,14 @@ interface Props {
   holdMs?: number;
   /** Inline style for the outer wrapper. */
   style?: CSSProperties;
+  /** A change replays the passes, for text that stays mounted while out
+   * of sight (it would otherwise spend them unseen). */
+  replayKey?: unknown;
 }
 
 /**
- * Text that scrolls back-and-forth when it overflows its container and
- * sits still otherwise. Measures `scrollWidth` vs `clientWidth`, toggles
+ * Text that scrolls back-and-forth twice when it overflows its container,
+ * then rests truncated with an ellipsis; it sits still when it fits. Measures `scrollWidth` vs `clientWidth`, toggles
  * a `marquee--active` class, and publishes `--marquee-dist` and
  * `--marquee-duration` custom properties for the CSS keyframes.
  *
@@ -37,6 +40,7 @@ export default function MarqueeText({
   speedPxPerSec = 40,
   holdMs = 1500,
   style,
+  replayKey,
 }: Props) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLSpanElement | null>(null);
@@ -70,11 +74,21 @@ export default function MarqueeText({
       }
     };
 
+    // The passes are over: drop back to the resting, ellipsised layout.
+    // `animationend` fires once, after the last iteration.
+    const settle = (e: AnimationEvent) => {
+      if (e.target === inner) outer.classList.remove("marquee--active");
+    };
+
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(outer);
-    return () => ro.disconnect();
-  }, [children, speedPxPerSec, holdMs]);
+    inner.addEventListener("animationend", settle);
+    return () => {
+      ro.disconnect();
+      inner.removeEventListener("animationend", settle);
+    };
+  }, [children, speedPxPerSec, holdMs, replayKey]);
 
   return (
     <div

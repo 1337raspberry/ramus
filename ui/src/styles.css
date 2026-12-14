@@ -3580,7 +3580,10 @@ textarea {
   max-width: none;
   overflow: visible;
   text-overflow: clip;
-  animation: marquee-bounce var(--marquee-duration, 10s) ease-in-out infinite;
+  /* Two passes, then `MarqueeText` drops this class on `animationend`
+   * (see `.mobile-sheet-dock-btn.hint` for the cost of an endless
+   * animation). A new title or a resize starts it again. */
+  animation: marquee-bounce var(--marquee-duration, 10s) ease-in-out 2;
 }
 
 @keyframes marquee-bounce {

@@ -253,7 +253,9 @@ export default function MobileNowPlaying({
         </div>
         <div className="mobile-miniplayer-bar" style={{ padding: "4px 14px 4px", gap: 0 }}>
           <div className="mobile-miniplayer-info">
-            <MarqueeText className="mobile-miniplayer-title">{track.title}</MarqueeText>
+            <MarqueeText className="mobile-miniplayer-title" replayKey={expanded}>
+              {track.title}
+            </MarqueeText>
             {/* Prefer the track artist: on a compilation the album artist is
                 "Various Artists", which says nothing about what is playing. The
                 expanded sheet has room for both. */}
@@ -369,7 +371,9 @@ export default function MobileNowPlaying({
                 working across track changes while lyrics are open. */}
             <LyricsOverlay />
 
-            <MarqueeText className="mobile-sheet-title">{track.title}</MarqueeText>
+            <MarqueeText className="mobile-sheet-title" replayKey={expanded}>
+              {track.title}
+            </MarqueeText>
             <div className="mobile-sheet-artist">
               {hasTrackArtist ? `${track.artistName} (${track.trackArtist})` : track.artistName}
             </div>
