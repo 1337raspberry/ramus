@@ -460,9 +460,9 @@ jobs:
           } > ramus-tauri/gen/android/app/signing.properties
 
       # `--apk` produces a sideloadable .apk (vs the default .aab which is
-      # only useful for Play Store). cargo-tauri auto-generates
-      # tauri.properties (versionCode/versionName) from Cargo.toml, so we
-      # don't need to maintain that file.
+      # only useful for Play Store). versionName/versionCode come from the
+      # workspace Cargo.toml, read by app/build.gradle.kts (tauri-cli writes
+      # tauri.properties only when tauri.conf.json sets a version).
       - name: Build signed Android release APK
         if: matrix.id == 'android'
         working-directory: ramus-tauri

@@ -13,6 +13,24 @@ val tauriProperties = Properties().apply {
     }
 }
 
+// tauri-cli writes tauri.properties only when tauri.conf.json sets `version`.
+// The app inherits its version from the workspace Cargo.toml instead, so read
+// `[workspace.package] version` from there and derive the version code with
+// tauri-cli's formula (major * 1_000_000 + minor * 1_000 + patch).
+val workspaceVersion: String? = rootProject.projectDir.resolve("../../../Cargo.toml")
+    .takeIf { it.exists() }
+    ?.readLines()
+    ?.dropWhile { it.trim() != "[workspace.package]" }
+    ?.drop(1)
+    ?.takeWhile { !it.trim().startsWith("[") }
+    ?.firstNotNullOfOrNull { Regex("""^\s*version\s*=\s*"([^"]+)"""").find(it)?.groupValues?.get(1) }
+val workspaceVersionCode: Int? = workspaceVersion
+    ?.substringBefore('-')
+    ?.split('.')
+    ?.mapNotNull { it.toIntOrNull() }
+    ?.takeIf { it.size == 3 }
+    ?.let { (major, minor, patch) -> major * 1_000_000 + minor * 1_000 + patch }
+
 android {
     compileSdk = 36
     namespace = "com.ramus.app"
@@ -35,8 +53,12 @@ android {
         // dev.jdtech.mpv:libmpv 1.0.0 requires API 26 (Android 8.0 Oreo).
         minSdk = 26
         targetSdk = 36
-        versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
-        versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        versionCode = tauriProperties.getProperty("tauri.android.versionCode")?.toInt()
+            ?: workspaceVersionCode
+            ?: 1
+        versionName = tauriProperties.getProperty("tauri.android.versionName")
+            ?: workspaceVersion
+            ?: "1.0"
     }
     buildTypes {
         getByName("debug") {
