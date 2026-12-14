@@ -201,7 +201,8 @@ jobs:
 
       - name: Run the tap probes
         run: |
-          for probe in tap_probe_produces_frames tap_probe_lowest_band tap_probe_recovers; do
+          for probe in tap_probe_produces_frames tap_probe_audible_runs_negative \
+                       tap_probe_lowest_band tap_probe_band_onset_delays tap_probe_recovers; do
             cargo test -p ramus-tauri --lib -- --ignored "$probe" --nocapture --test-threads=1
           done
 
@@ -269,6 +270,19 @@ jobs:
 
       - name: cargo deny check
         run: cargo deny --manifest-path Cargo.toml check --config config/deny.toml
+
+  # Repository rules the compilers and test suites cannot see: forbidden
+  # calls in named files, values that must agree across config files, and
+  # every tap probe being run below. Standard library only, no build.
+  invariants:
+    name: Invariants
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5  # v4
+
+      - name: Check invariants
+        run: python3 scripts/check-invariants.py
 
   # Regenerates THIRD_PARTY_LICENSES.md from the current Cargo.lock +
   # ui/pnpm-lock.yaml and surfaces drift as an advisory annotation.

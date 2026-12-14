@@ -2472,4 +2472,96 @@ mod tests {
         db.set_album_art_colors("al1", &newer).unwrap();
         assert_eq!(db.album_colors("al1").unwrap().art_colors, Some(newer));
     }
+
+    /// Every table's columns before any `ALTER TABLE` step ran: the oldest
+    /// shape a database on disk can have. `CREATE TABLE IF NOT EXISTS` never
+    /// touches an existing table, so a column added to a `CREATE TABLE`
+    /// statement reaches upgraded databases only through an `ALTER TABLE`
+    /// step in `configure_and_migrate`. A new column belongs in that step,
+    /// never in this list; a new table goes here with all of its columns.
+    const PRE_MIGRATION_COLUMNS: &[(&str, &[&str])] = &[
+        ("artists", &["id", "name", "sortName", "sourceId", "artUrl", "summary", "updatedAt"]),
+        (
+            "albums",
+            &[
+                "id", "title", "artistId", "year", "sourceId", "artUrl", "updatedAt", "rating",
+                "studio", "ultraBlurColors", "addedAt", "lastViewedAt",
+            ],
+        ),
+        (
+            "tracks",
+            &[
+                "id", "title", "albumId", "artistId", "trackNumber", "discNumber", "durationMs",
+                "sourceId", "codec", "partKey", "updatedAt", "streamId", "userRating", "bitrate",
+                "trackArtist",
+            ],
+        ),
+        (
+            "downloads",
+            &["ratingKey", "albumRatingKey", "filePath", "sizeBytes", "codec", "downloadedAt"],
+        ),
+        ("genres", &["id", "name"]),
+        ("album_genres", &["albumId", "genreId"]),
+        ("collections", &["id", "name"]),
+        ("album_collections", &["albumId", "collectionId"]),
+        ("playlists", &["id", "sourceId", "title", "smart", "trackCount", "durationMs", "thumb"]),
+        ("playlist_items", &["id", "playlistId", "plexItemId", "trackSourceId", "position"]),
+        ("sync_marks", &["libraryKey", "changedSince"]),
+    ];
+
+    fn table_names(db: &CacheDatabase) -> Vec<String> {
+        let conn = db.conn.lock();
+        let mut stmt = conn
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table'
+                   AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'tracks_fts%'
+                 ORDER BY name",
+            )
+            .unwrap();
+        let names = stmt
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        names
+    }
+
+    #[test]
+    fn every_table_is_listed_with_its_pre_migration_columns() {
+        let mut listed: Vec<String> =
+            PRE_MIGRATION_COLUMNS.iter().map(|(t, _)| t.to_string()).collect();
+        listed.sort();
+        assert_eq!(
+            table_names(&setup()),
+            listed,
+            "a new table needs an entry in PRE_MIGRATION_COLUMNS"
+        );
+    }
+
+    #[test]
+    fn opening_a_pre_migration_database_adds_every_current_column() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("library_cache.db");
+        let schema: String = PRE_MIGRATION_COLUMNS
+            .iter()
+            .map(|(table, cols)| {
+                let cols: Vec<String> = cols
+                    .iter()
+                    .map(|c| if *c == "id" { "id INTEGER PRIMARY KEY".into() } else { c.to_string() })
+                    .collect();
+                format!("CREATE TABLE {table} ({});\n", cols.join(", "))
+            })
+            .collect();
+        Connection::open(&path).unwrap().execute_batch(&schema).unwrap();
+
+        let upgraded = CacheDatabase::open(&path).unwrap();
+        let fresh = setup();
+        for (table, _) in PRE_MIGRATION_COLUMNS {
+            assert_eq!(
+                column_names(&upgraded, table),
+                column_names(&fresh, table),
+                "{table}: a column in CREATE TABLE has no ALTER TABLE step in configure_and_migrate"
+            );
+        }
+    }
 }

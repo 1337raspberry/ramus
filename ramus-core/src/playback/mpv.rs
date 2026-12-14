@@ -289,6 +289,9 @@ mod tests {
             .any(|(k, v)| *k == "stream-lavf-o" && v.contains("reconnect=1")));
         // Stream URLs carry the Plex token: HTTPS must be verified.
         assert!(opts.iter().any(|(k, v)| *k == "tls-verify" && *v == "yes"));
+        // mpv's own prefetch would open a second Plex session behind the
+        // serial download worker.
+        assert!(opts.iter().any(|(k, v)| *k == "prefetch-playlist" && *v == "no"));
     }
 
     #[test]
