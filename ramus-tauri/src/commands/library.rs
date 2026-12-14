@@ -2,6 +2,7 @@ use tauri::State;
 
 use ramus_core::cache::db::CacheStats;
 use ramus_core::genre::node::GenreNode;
+use ramus_core::genre::{display_tree_or_flat, distinct_album_count, retain_genre_albums};
 use ramus_core::models::{Album, AlbumColorInfo, AlbumFilterParams, ArtBlurColors, ArtistInfo, Track, VibrantPalette};
 use ramus_core::search::engine::GenreExpander;
 use ramus_core::util::exclusion_window;
@@ -102,48 +103,14 @@ pub async fn get_genre_tree(state: State<'_, AppState>) -> CmdResult<GenreTreeRe
     // genres that end up empty.
     if state.effective_offline() {
         let downloaded = with_cache(&state, |db| db.downloaded_album_internal_ids())?;
-        genre_album_sets = genre_album_sets
-            .into_iter()
-            .filter_map(|(name, ids)| {
-                let kept: std::collections::HashSet<i64> =
-                    ids.intersection(&downloaded).copied().collect();
-                if kept.is_empty() {
-                    None
-                } else {
-                    Some((name, kept))
-                }
-            })
-            .collect();
+        genre_album_sets = retain_genre_albums(genre_album_sets, &downloaded);
     }
 
     // Deduplicated total: union of all album IDs across genres.
-    let total_album_count = {
-        let mut all: std::collections::HashSet<i64> = std::collections::HashSet::new();
-        for ids in genre_album_sets.values() {
-            all.extend(ids);
-        }
-        all.len()
-    };
+    let total_album_count = distinct_album_count(&genre_album_sets);
 
     let mapper = state.genre_mapper.read();
-    let tree = if let Some(mapper) = mapper.as_ref() {
-        mapper.build_display_tree(&genre_album_sets)
-    } else {
-        // Fallback: flat genre list when the mapper isn't loaded.
-        let mut nodes: Vec<GenreNode> = genre_album_sets
-            .iter()
-            .map(|(name, ids)| GenreNode {
-                id: name.clone(),
-                name: name.clone(),
-                short_summary: None,
-                children: None,
-                album_count: ids.len(),
-                deduplicated_total_count: ids.len(),
-            })
-            .collect();
-        nodes.sort_by_key(|n| n.name.to_lowercase());
-        nodes
-    };
+    let tree = display_tree_or_flat(mapper.as_ref(), &genre_album_sets);
 
     Ok(GenreTreeResponse {
         tree,
@@ -284,45 +251,12 @@ pub async fn get_filtered_genre_tree(
     }
     let all_sets = with_cache(&state, |db| db.genre_album_sets())?;
 
-    let intersected: std::collections::HashMap<String, std::collections::HashSet<i64>> = all_sets
-        .into_iter()
-        .filter_map(|(genre, ids)| {
-            let kept: std::collections::HashSet<i64> =
-                ids.intersection(&filtered_ids).copied().collect();
-            if kept.is_empty() {
-                None
-            } else {
-                Some((genre, kept))
-            }
-        })
-        .collect();
+    let intersected = retain_genre_albums(all_sets, &filtered_ids);
 
-    let total_album_count = {
-        let mut all: std::collections::HashSet<i64> = std::collections::HashSet::new();
-        for ids in intersected.values() {
-            all.extend(ids);
-        }
-        all.len()
-    };
+    let total_album_count = distinct_album_count(&intersected);
 
     let mapper = state.genre_mapper.read();
-    let tree = if let Some(mapper) = mapper.as_ref() {
-        mapper.build_display_tree(&intersected)
-    } else {
-        let mut nodes: Vec<GenreNode> = intersected
-            .iter()
-            .map(|(name, ids)| GenreNode {
-                id: name.clone(),
-                name: name.clone(),
-                short_summary: None,
-                children: None,
-                album_count: ids.len(),
-                deduplicated_total_count: ids.len(),
-            })
-            .collect();
-        nodes.sort_by_key(|n| n.name.to_lowercase());
-        nodes
-    };
+    let tree = display_tree_or_flat(mapper.as_ref(), &intersected);
 
     Ok(GenreTreeResponse {
         tree,

@@ -215,18 +215,7 @@ pub async fn get_genre_metadata(
     if state.effective_offline() {
         let downloaded =
             super::with_cache(&state, |db| db.downloaded_album_internal_ids()).unwrap_or_default();
-        genre_album_sets = genre_album_sets
-            .into_iter()
-            .filter_map(|(name, ids)| {
-                let kept: std::collections::HashSet<i64> =
-                    ids.intersection(&downloaded).copied().collect();
-                if kept.is_empty() {
-                    None
-                } else {
-                    Some((name, kept))
-                }
-            })
-            .collect();
+        genre_album_sets = ramus_core::genre::retain_genre_albums(genre_album_sets, &downloaded);
         let allowed =
             super::with_cache(&state, |db| db.downloaded_artist_names()).unwrap_or_default();
         artist_names.retain(|n| allowed.contains(n));
