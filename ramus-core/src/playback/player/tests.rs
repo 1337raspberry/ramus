@@ -42,6 +42,12 @@ struct MockMpv {
     /// a backend that overrides them sees them. Off: they fall through to
     /// the per-file defaults, so most tests assert individual `LoadFile`s.
     batching: AtomicBool,
+    /// Answers whether the player's `inner` lock is free right now; set by
+    /// `make_probed_player`. Android's mpv calls block on the main thread,
+    /// whose callbacks take `inner`, so an mpv call made under it deadlocks.
+    lock_probe: Mutex<Option<Box<dyn Fn() -> bool + Send + Sync>>>,
+    /// mpv calls that arrived while `inner` was held.
+    calls_under_lock: Mutex<Vec<&'static str>>,
 }
 
 impl MockMpv {
@@ -52,6 +58,16 @@ impl MockMpv {
             shutdown: AtomicBool::new(false),
             tap_needs_main_cut: AtomicBool::new(false),
             batching: AtomicBool::new(false),
+            lock_probe: Mutex::new(None),
+            calls_under_lock: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn check_lock(&self, call: &'static str) {
+        if let Some(probe) = self.lock_probe.lock().as_ref() {
+            if !probe() {
+                self.calls_under_lock.lock().push(call);
+            }
         }
     }
 
@@ -70,6 +86,7 @@ impl MpvPlayer for MockMpv {
     }
 
     fn load_file(&self, url: &str, mode: LoadMode, options: Option<&str>) {
+        self.check_lock("load_file");
         self.calls.lock().push(MockCall::LoadFile {
             url: url.to_string(),
             mode,
@@ -77,6 +94,7 @@ impl MpvPlayer for MockMpv {
         });
     }
     fn load_file_at(&self, url: &str, index: i64, options: Option<&str>) {
+        self.check_lock("load_file_at");
         self.calls.lock().push(MockCall::LoadFileAt {
             url: url.to_string(),
             index,
@@ -100,21 +118,27 @@ impl MpvPlayer for MockMpv {
         }
     }
     fn playlist_play_index(&self, index: i64) {
+        self.check_lock("playlist_play_index");
         self.calls.lock().push(MockCall::PlaylistPlayIndex(index));
     }
     fn playlist_remove(&self, index: i64) {
+        self.check_lock("playlist_remove");
         self.calls.lock().push(MockCall::PlaylistRemove(index));
     }
     fn playlist_move(&self, from: i64, to: i64) {
+        self.check_lock("playlist_move");
         self.calls.lock().push(MockCall::PlaylistMove { from, to });
     }
     fn seek(&self, position: f64) {
+        self.check_lock("seek");
         self.calls.lock().push(MockCall::Seek(position));
     }
     fn set_pause(&self, paused: bool) {
+        self.check_lock("set_pause");
         self.calls.lock().push(MockCall::SetPause(paused));
     }
     fn set_volume(&self, volume: f64) {
+        self.check_lock("set_volume");
         *self.volume.lock() = volume;
         self.calls.lock().push(MockCall::SetVolume(volume));
     }
@@ -122,6 +146,7 @@ impl MpvPlayer for MockMpv {
         *self.volume.lock()
     }
     fn set_audio_filters(&self, value: &str) {
+        self.check_lock("set_audio_filters");
         // Rebuilding the chain takes mpv milliseconds while the log-level
         // call is instant; a delay here keeps that asymmetry so overlapping
         // toggles can interleave the way they do against libmpv.
@@ -131,10 +156,15 @@ impl MpvPlayer for MockMpv {
             .push(MockCall::SetAudioFilters(value.to_string()));
     }
     fn stop(&self) {
+        self.check_lock("stop");
         self.calls.lock().push(MockCall::Stop);
     }
     fn is_shutdown(&self) -> bool {
         self.shutdown.load(Ordering::Acquire)
+    }
+    fn demuxer_cache_time(&self) -> Option<f64> {
+        self.check_lock("demuxer_cache_time");
+        None
     }
     fn set_verbose_log(&self, enabled: bool) {
         self.calls.lock().push(MockCall::SetVerboseLog(enabled));
@@ -173,6 +203,39 @@ fn make_player() -> (AudioPlayer, Arc<MockMpv>) {
         "test-client".into(),
     );
     (player, mpv)
+}
+
+/// A player whose mock mpv records every call made while `inner` is held.
+fn make_probed_player() -> (Arc<AudioPlayer>, Arc<MockMpv>) {
+    let (player, mpv) = make_player();
+    let player = Arc::new(player);
+    let weak = Arc::downgrade(&player);
+    *mpv.lock_probe.lock() = Some(Box::new(move || {
+        weak.upgrade()
+            .map(|p| p.inner.try_lock().is_some())
+            .unwrap_or(true)
+    }));
+    (player, mpv)
+}
+
+#[test]
+fn test_drain_check_queries_mpv_without_holding_the_player_lock() {
+    let (player, mpv) = make_probed_player();
+    player.load_queue(vec![make_test_track("1"), make_test_track("2")], 0);
+
+    player.current_source_fully_drained();
+
+    assert_eq!(*mpv.calls_under_lock.lock(), Vec::<&str>::new());
+}
+
+#[test]
+fn test_debug_snapshot_queries_mpv_without_holding_the_player_lock() {
+    let (player, mpv) = make_probed_player();
+    player.load_queue(vec![make_test_track("1"), make_test_track("2")], 0);
+
+    player.debug_snapshot();
+
+    assert_eq!(*mpv.calls_under_lock.lock(), Vec::<&str>::new());
 }
 
 #[test]

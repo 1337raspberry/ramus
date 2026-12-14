@@ -198,6 +198,9 @@ pub struct MediaPositionSnapshot {
 
 impl AudioPlayer {
     pub fn debug_snapshot(&self) -> DebugInfo {
+        // Asked before taking the locks: on Android the query blocks on the
+        // main thread, whose mpv callbacks take `inner`.
+        let cache_time = self.mpv.demuxer_cache_time();
         let persistent = self.persistent_cache.read();
         let inner = self.inner.lock();
         let track = inner.state.queue.get(inner.state.queue_index);
@@ -255,7 +258,6 @@ impl AudioPlayer {
         }
 
         let now = Instant::now();
-        let cache_time = self.mpv.demuxer_cache_time();
         let phase = derive_phase(
             inner.state.status,
             inner.last_position_update,
@@ -283,7 +285,6 @@ impl AudioPlayer {
             phase,
             starving: inner.starvation_verdict(now),
             degraded_to_kbps: inner.bandwidth_degrade.map(|b| b.as_kbps()),
-            // Read under the lock, as `current_source_fully_drained` does.
             // Only reached from `get_debug_info`, polled at 1 Hz while the
             // panel is open, so the extra property read costs nothing.
             demuxer_cache_time: cache_time,
@@ -363,11 +364,16 @@ impl AudioPlayer {
     /// Returns `false` if the queue is empty, the track has no DB
     /// duration, or the bridge doesn't expose `demuxer-cache-time`.
     pub fn current_source_fully_drained(&self) -> bool {
-        let inner = self.inner.lock();
-        let Some(track) = inner.state.queue.get(inner.state.queue_index) else {
-            return false;
+        // Release `inner` before asking mpv: on Android the query blocks on
+        // the main thread, whose mpv callbacks take `inner`.
+        let duration = {
+            let inner = self.inner.lock();
+            match inner.state.queue.get(inner.state.queue_index) {
+                Some(track) => track.duration,
+                None => return false,
+            }
         };
-        source_fully_buffered(self.mpv.demuxer_cache_time(), track.duration)
+        source_fully_buffered(self.mpv.demuxer_cache_time(), duration)
     }
 
     /// Whether mpv is being fed the current track over the network — the
