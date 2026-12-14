@@ -259,6 +259,17 @@ function sortAndFilter(
   return { sorted, filtered: filterAlbums(sorted, filters, genreExpansions) };
 }
 
+/** The store patch that sorts `albums` and applies the current filters. */
+function sortedAlbumsPatch(state: LibraryState, albums: Album[]) {
+  const { sorted, filtered } = sortAndFilter(
+    albums,
+    state.albumSort,
+    state.albumFilters,
+    state.genreExpansions,
+  );
+  return { unfilteredAlbums: sorted, albums: filtered };
+}
+
 interface LibraryState {
   // --- Sidebar ---
   sidebarMode: SidebarMode;
@@ -483,15 +494,7 @@ function fetchGenreAlbums(
   promise
     .then((albums) => {
       if (genreFetchGen !== gen) return;
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     })
     .catch(() => {});
 }
@@ -689,30 +692,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   loadAllAlbums: async () => {
     try {
       const albums = await getAllAlbums();
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     } catch {}
   },
 
   loadAlbumsForArtist: async (sourceId) => {
     try {
       const albums = await getAlbumsForArtist(sourceId);
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     } catch {}
   },
 
@@ -731,15 +718,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     });
     try {
       const albums = await getAlbumsForArtistName(name);
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     } catch {}
   },
 
@@ -757,15 +736,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     });
     try {
       const albums = await getAlbumsForYear(year);
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     } catch {}
   },
 
@@ -788,15 +759,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       const all = await getAllAlbums();
       const wanted = name.toLowerCase();
       const albums = all.filter((a) => a.collections.some((c) => c.toLowerCase() === wanted));
-      set((state) => {
-        const { sorted, filtered } = sortAndFilter(
-          albums,
-          state.albumSort,
-          state.albumFilters,
-          state.genreExpansions,
-        );
-        return { unfilteredAlbums: sorted, albums: filtered };
-      });
+      set((state) => sortedAlbumsPatch(state, albums));
     } catch {}
   },
 
