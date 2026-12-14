@@ -10,23 +10,23 @@ import type {
 import {
   ART_SIZE,
   deletePlaylist,
-  getAlbum,
   getCrateRecipe,
   getPlaylistItems,
-  movePlaylistItem,
-  playTracks,
   regenerateCratePlaylist,
-  removePlaylistItem,
-  renamePlaylist,
   appendToQueue,
 } from "../lib/commands";
 import { refreshQueue } from "../lib/refreshQueue";
+import {
+  goToTrackAlbum,
+  playlistItemActions,
+  startPlaylistDownloadWithToast,
+  submitPlaylistRename,
+} from "../lib/playlistItemActions";
 import CrateBuilder from "./CrateBuilder";
 import { useListReorder } from "../lib/useListReorder";
 import { useLongPress } from "../lib/useLongPress";
 import { useSwipeToDelete } from "../lib/useSwipeToDelete";
 import { useArtUrl } from "../lib/useArtUrl";
-import { shuffleTracks } from "../lib/shuffle";
 import { useLibraryStore } from "../stores/libraryStore";
 import { useDownloadsStore } from "../stores/downloadsStore";
 import { useToastStore } from "../components/Toast";
@@ -169,39 +169,14 @@ export default function MobilePlaylistDetail({ playlist, onBack, onGoToArtist }:
 
   const handleDownload = () => {
     setConfirmDownload(false);
-    useDownloadsStore
-      .getState()
-      .startPlaylistDownload(playlist.sourceId)
-      .then((n) => {
-        useToastStore
-          .getState()
-          .show(n === 0 ? "No downloadable tracks" : `Queued ${n} track${n === 1 ? "" : "s"}`);
-      })
-      .catch(() => {
-        useToastStore.getState().show("Couldn't start download");
-      });
+    startPlaylistDownloadWithToast(playlist.sourceId);
   };
 
-  const reorder = (from: number, to: number) => {
-    if (!items) return;
-    // Smart-playlist entries carry no per-item id (the handles aren't
-    // rendered for them, so this is a type-level backstop).
-    const movedId = items[from]?.playlistItemId;
-    if (movedId == null) return;
-    const next = [...items];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
-    setItems(next);
-    const afterItemId = to > 0 ? next[to - 1].playlistItemId : null;
-    movePlaylistItem(playlist.sourceId, movedId, afterItemId)
-      .then(setItems)
-      .catch(() => {
-        useToastStore.getState().show("Couldn't reorder playlist");
-        getPlaylistItems(playlist.sourceId)
-          .then(setItems)
-          .catch(() => {});
-      });
-  };
+  const { reorder, play, shuffle, removeRow, toggleFav } = playlistItemActions(
+    playlist.sourceId,
+    items,
+    setItems,
+  );
 
   const { setRowRef, handleProps } = useListReorder({
     count: items?.length ?? 0,
@@ -212,35 +187,6 @@ export default function MobilePlaylistDetail({ playlist, onBack, onGoToArtist }:
   // Swipe-left-to-remove on regular playlists (smart entries can't be
   // removed, so their rows don't take the gesture at all).
   const swipe = useSwipeToDelete({ onDelete: (i) => removeRow(i) });
-
-  const play = (startAt: number) => {
-    if (!items || items.length === 0) return;
-    playTracks(
-      items.map((i) => i.track),
-      startAt,
-    ).catch(() => {});
-  };
-
-  const shuffle = () => {
-    if (!items || items.length === 0) return;
-    playTracks(shuffleTracks(items.map((i) => i.track)), 0).catch(() => {});
-  };
-
-  const removeRow = (index: number) => {
-    if (!items) return;
-    const item = items[index];
-    if (item.playlistItemId == null) return;
-    // Optimistic removal; the refreshed server list reconciles.
-    setItems(items.filter((_, i) => i !== index));
-    removePlaylistItem(playlist.sourceId, item.playlistItemId)
-      .then(setItems)
-      .catch(() => {
-        useToastStore.getState().show("Couldn't remove track");
-        getPlaylistItems(playlist.sourceId)
-          .then(setItems)
-          .catch(() => {});
-      });
-  };
 
   const handleRegenerate = () => {
     if (regenerating) return;
@@ -257,29 +203,8 @@ export default function MobilePlaylistDetail({ playlist, onBack, onGoToArtist }:
       .finally(() => setRegenerating(false));
   };
 
-  const handleRename = () => {
-    const trimmed = renameValue.trim();
-    if (!trimmed || renameBusy) return;
-    if (trimmed === playlist.title) {
-      setRenaming(false);
-      return;
-    }
-    setRenameBusy(true);
-    renamePlaylist(playlist.sourceId, trimmed)
-      .then((updated) => {
-        // The detail view renders from browsePlaylist; the hub refetches
-        // lazily on view. The revision bump is for any list mounted
-        // alongside this one, which is the desktop sidebar's situation.
-        useLibraryStore.setState({ browsePlaylist: updated });
-        useLibraryStore.getState().bumpPlaylistsRevision();
-        setRenaming(false);
-        setRenameBusy(false);
-      })
-      .catch(() => {
-        useToastStore.getState().show("Couldn't rename playlist");
-        setRenameBusy(false);
-      });
-  };
+  const handleRename = () =>
+    submitPlaylistRename(playlist, renameValue, renameBusy, setRenaming, setRenameBusy);
 
   const handleDelete = () => {
     deletePlaylist(playlist.sourceId)
@@ -291,31 +216,8 @@ export default function MobilePlaylistDetail({ playlist, onBack, onGoToArtist }:
       .catch(() => useToastStore.getState().show("Couldn't delete playlist"));
   };
 
-  const goToAlbum = (track: Track) => {
-    if (!track.albumKey) return;
-    getAlbum(track.albumKey)
-      .then((album) => {
-        if (album) void useLibraryStore.getState().openAlbumDetail(album);
-        else useToastStore.getState().show("Album isn't in the library");
-      })
-      .catch(() => {});
-  };
-
   const goToArtist = (track: Track) => {
     onGoToArtist(track.artistName);
-  };
-
-  const toggleFav = (index: number) => {
-    if (!items) return;
-    const track = items[index].track;
-    // libraryStore owns the IPC + cross-store patches; mirror the flip into
-    // this view's local copy so the sheet label stays honest.
-    void useLibraryStore.getState().toggleTrackFav(track);
-    setItems(
-      items.map((it, i) =>
-        i === index ? { ...it, track: { ...it.track, isFavourite: !track.isFavourite } } : it,
-      ),
-    );
   };
 
   const subtitleBits: string[] = [];
@@ -654,7 +556,7 @@ export default function MobilePlaylistDetail({ playlist, onBack, onGoToArtist }:
                   onClick={() => {
                     const track = items[rowSheet].track;
                     setRowSheet(null);
-                    goToAlbum(track);
+                    goToTrackAlbum(track);
                   }}
                 >
                   Go to Album
