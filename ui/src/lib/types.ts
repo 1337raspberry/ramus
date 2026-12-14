@@ -388,12 +388,6 @@ export interface PlaybackBufferingPayload {
   buffering: boolean;
 }
 
-export interface AccentColorPayload {
-  r: number;
-  g: number;
-  b: number;
-}
-
 // --- Focus-mode live spectrum ---
 //
 // Payload of the `spectrum-frames` event: a burst of frames from the

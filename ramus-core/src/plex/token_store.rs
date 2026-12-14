@@ -108,15 +108,6 @@ impl TokenStore {
         })
     }
 
-    /// Create a `TokenStore` with a custom directory. For tests.
-    pub fn with_dir(dir: PathBuf) -> Self {
-        Self {
-            dir,
-            lock: Mutex::new(()),
-            key_override: None,
-        }
-    }
-
     /// Create a `TokenStore` with a custom directory and key. For tests.
     #[cfg(test)]
     pub(crate) fn with_dir_and_key(dir: PathBuf, key: [u8; 32]) -> Self {

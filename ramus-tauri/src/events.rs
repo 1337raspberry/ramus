@@ -34,14 +34,6 @@ pub struct PlaybackBufferingPayload {
     pub buffering: bool,
 }
 
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AccentColorPayload {
-    pub r: u8,
-    pub g: u8,
-    pub b: u8,
-}
-
 pub fn emit_playback_state(app: &AppHandle, payload: PlaybackStatePayload) {
     let _ = app.emit("playback-state", payload);
 }
@@ -106,10 +98,6 @@ pub fn emit_playback_buffering(app: &AppHandle, buffering: bool) {
 
 pub fn emit_sync_progress(app: &AppHandle, progress: SyncProgress) {
     let _ = app.emit("sync-progress", progress);
-}
-
-pub fn emit_accent_color(app: &AppHandle, payload: AccentColorPayload) {
-    let _ = app.emit("accent-color", payload);
 }
 
 /// A batch of live spectrum frames from the `--af` tap, already mapped

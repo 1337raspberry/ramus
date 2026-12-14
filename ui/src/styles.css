@@ -3140,32 +3140,6 @@ textarea {
   color: #f66;
 }
 
-.settings-sync-progress {
-  position: relative;
-  height: 20px;
-  background: var(--bg-tertiary);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.settings-progress-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  background: var(--accent-35);
-  transition: width 0.3s ease;
-}
-
-.settings-progress-text {
-  position: relative;
-  z-index: 1;
-  font-size: 10px;
-  color: var(--text-secondary);
-  padding: 0 8px;
-  line-height: 20px;
-}
-
 .settings-stats {
   font-size: 11px;
   color: var(--text-muted);

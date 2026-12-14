@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { foregroundResync } from "./commands";
 import type {
-  AccentColorPayload,
   PlaybackStatePayload,
   PlaybackPositionPayload,
   PlaybackAudiblePayload,
@@ -15,13 +14,12 @@ import { pushSpectrumFrames, setAudibleClock } from "./spectrumRing";
 import { useConnectionStore } from "../stores/connectionStore";
 import { usePlaybackQualityStore } from "../stores/playbackQualityStore";
 import { useCastStore } from "../stores/castStore";
-import { applyAccent } from "./accent";
 import { bumpArtRetry } from "./useArtUrl";
 import { positionTicksHeld, positionTicksResumedAt } from "./webviewVisibility";
 
 /**
- * Subscribe to Tauri playback events (accent-color, playback-state,
- * playback-position, spectrum-frames) and load the saved volume on mount.
+ * Subscribe to Tauri playback events (playback-state, playback-position,
+ * spectrum-frames) and load the saved volume on mount.
  *
  * Once authenticated it also pulls the authoritative playback snapshot, so a
  * queue restored during Rust `setup()` — before the webview existed — shows
@@ -38,16 +36,6 @@ export function usePlaybackEvents(authed: boolean): void {
   // restored queue then stays invisible for the whole session (observed:
   // launch restores 500 tracks in Rust, UI shows no player at all).
   const ready = useRef<Promise<unknown>>(Promise.resolve());
-
-  useEffect(() => {
-    const unlisten = listen<AccentColorPayload>("accent-color", (event) => {
-      const { r, g, b } = event.payload;
-      applyAccent(r, g, b);
-    });
-    return () => {
-      unlisten.then((fn) => fn());
-    };
-  }, []);
 
   useEffect(() => {
     const store = usePlaybackStore.getState();

@@ -1,6 +1,3 @@
-use std::future::Future;
-use std::pin::Pin;
-use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::RwLock;
@@ -52,13 +49,9 @@ pub enum PlexClientError {
     NoSecureConnection,
 }
 
-type ReconnectCallback =
-    Arc<dyn Fn() -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync>;
-
 struct ConnectionState {
     server_url: Option<Url>,
     token: Option<String>,
-    on_request_failed: Option<ReconnectCallback>,
 }
 
 /// Maximum response size (50 MB).
@@ -114,7 +107,6 @@ impl PlexClient {
             state: RwLock::new(ConnectionState {
                 server_url: None,
                 token: None,
-                on_request_failed: None,
             }),
         }
     }
@@ -133,10 +125,6 @@ impl PlexClient {
 
     pub fn set_token(&self, token: Option<String>) {
         self.state.write().token = token;
-    }
-
-    pub fn set_on_request_failed(&self, callback: Option<ReconnectCallback>) {
-        self.state.write().on_request_failed = callback;
     }
 
     pub fn platform() -> &'static str {
@@ -192,142 +180,126 @@ impl PlexClient {
         }
     }
 
-    fn reconnect_callback(&self) -> Option<ReconnectCallback> {
-        self.state.read().on_request_failed.clone()
-    }
-
     fn is_connection_error(e: &reqwest::Error) -> bool {
         e.is_timeout() || e.is_connect() || e.is_request()
     }
 
     pub(super) async fn get(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, PlexClientError> {
-        self.with_retry(|| async {
-            let (base, token) = self.read_state()?;
-            let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
-            let builder = self.http.get(url).query(query);
-            let builder = self.apply_standard_headers(builder, Some(&token));
+        let (base, token) = self.read_state()?;
+        let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
+        let builder = self.http.get(url).query(query);
+        let builder = self.apply_standard_headers(builder, Some(&token));
 
-            let resp = builder.send().await.map_err(|e| {
-                if Self::is_connection_error(&e) {
-                    PlexClientError::ConnectionFailed
-                } else {
-                    PlexClientError::InvalidResponse
-                }
-            })?;
+        let resp = builder.send().await.map_err(|e| {
+            if Self::is_connection_error(&e) {
+                PlexClientError::ConnectionFailed
+            } else {
+                PlexClientError::InvalidResponse
+            }
+        })?;
 
-            let status = resp.status().as_u16();
-            if status == 401 {
-                return Err(PlexClientError::Unauthorized);
-            }
-            if !(200..300).contains(&(status as usize)) {
-                return Err(PlexClientError::HttpError(status));
-            }
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(PlexClientError::Unauthorized);
+        }
+        if !(200..300).contains(&(status as usize)) {
+            return Err(PlexClientError::HttpError(status));
+        }
 
-            let body = resp.bytes().await.map_err(|_| PlexClientError::InvalidResponse)?;
-            if body.len() > MAX_RESPONSE_BYTES {
-                return Err(PlexClientError::InvalidResponse);
-            }
-            Ok(body.to_vec())
-        })
-        .await
+        let body = resp.bytes().await.map_err(|_| PlexClientError::InvalidResponse)?;
+        if body.len() > MAX_RESPONSE_BYTES {
+            return Err(PlexClientError::InvalidResponse);
+        }
+        Ok(body.to_vec())
     }
 
     pub(super) async fn put(&self, path: &str, query: &[(&str, &str)]) -> Result<(), PlexClientError> {
-        self.with_retry(|| async {
-            let (base, token) = self.read_state()?;
-            let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
+        let (base, token) = self.read_state()?;
+        let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
 
-            let pairs: Vec<(String, String)> =
-                query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let pairs: Vec<(String, String)> =
+            query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
 
-            let builder = self.http.put(url).query(&pairs);
-            let builder = self.apply_standard_headers(builder, Some(&token));
+        let builder = self.http.put(url).query(&pairs);
+        let builder = self.apply_standard_headers(builder, Some(&token));
 
-            let resp = builder.send().await.map_err(|e| {
-                if Self::is_connection_error(&e) {
-                    PlexClientError::ConnectionFailed
-                } else {
-                    PlexClientError::InvalidResponse
-                }
-            })?;
-
-            let status = resp.status().as_u16();
-            if status == 401 {
-                return Err(PlexClientError::Unauthorized);
+        let resp = builder.send().await.map_err(|e| {
+            if Self::is_connection_error(&e) {
+                PlexClientError::ConnectionFailed
+            } else {
+                PlexClientError::InvalidResponse
             }
-            if !(200..300).contains(&(status as usize)) {
-                return Err(PlexClientError::HttpError(status));
-            }
-            Ok(())
-        })
-        .await
+        })?;
+
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(PlexClientError::Unauthorized);
+        }
+        if !(200..300).contains(&(status as usize)) {
+            return Err(PlexClientError::HttpError(status));
+        }
+        Ok(())
     }
 
     pub(super) async fn post(&self, path: &str, query: &[(&str, &str)]) -> Result<Vec<u8>, PlexClientError> {
-        self.with_retry(|| async {
-            let (base, token) = self.read_state()?;
-            let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
+        let (base, token) = self.read_state()?;
+        let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
 
-            let pairs: Vec<(String, String)> =
-                query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let pairs: Vec<(String, String)> =
+            query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
 
-            let builder = self.http.post(url).query(&pairs);
-            let builder = self.apply_standard_headers(builder, Some(&token));
+        let builder = self.http.post(url).query(&pairs);
+        let builder = self.apply_standard_headers(builder, Some(&token));
 
-            let resp = builder.send().await.map_err(|e| {
-                if Self::is_connection_error(&e) {
-                    PlexClientError::ConnectionFailed
-                } else {
-                    PlexClientError::InvalidResponse
-                }
-            })?;
-
-            let status = resp.status().as_u16();
-            if status == 401 {
-                return Err(PlexClientError::Unauthorized);
+        let resp = builder.send().await.map_err(|e| {
+            if Self::is_connection_error(&e) {
+                PlexClientError::ConnectionFailed
+            } else {
+                PlexClientError::InvalidResponse
             }
-            if !(200..300).contains(&(status as usize)) {
-                return Err(PlexClientError::HttpError(status));
-            }
+        })?;
 
-            let body = resp.bytes().await.map_err(|_| PlexClientError::InvalidResponse)?;
-            if body.len() > MAX_RESPONSE_BYTES {
-                return Err(PlexClientError::InvalidResponse);
-            }
-            Ok(body.to_vec())
-        })
-        .await
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(PlexClientError::Unauthorized);
+        }
+        if !(200..300).contains(&(status as usize)) {
+            return Err(PlexClientError::HttpError(status));
+        }
+
+        let body = resp.bytes().await.map_err(|_| PlexClientError::InvalidResponse)?;
+        if body.len() > MAX_RESPONSE_BYTES {
+            return Err(PlexClientError::InvalidResponse);
+        }
+        Ok(body.to_vec())
     }
 
     pub(super) async fn delete(&self, path: &str, query: &[(&str, &str)]) -> Result<(), PlexClientError> {
-        self.with_retry(|| async {
-            let (base, token) = self.read_state()?;
-            let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
+        let (base, token) = self.read_state()?;
+        let url = join_path(&base, path).map_err(|_| PlexClientError::InvalidResponse)?;
 
-            let pairs: Vec<(String, String)> =
-                query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        let pairs: Vec<(String, String)> =
+            query.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
 
-            let builder = self.http.delete(url).query(&pairs);
-            let builder = self.apply_standard_headers(builder, Some(&token));
+        let builder = self.http.delete(url).query(&pairs);
+        let builder = self.apply_standard_headers(builder, Some(&token));
 
-            let resp = builder.send().await.map_err(|e| {
-                if Self::is_connection_error(&e) {
-                    PlexClientError::ConnectionFailed
-                } else {
-                    PlexClientError::InvalidResponse
-                }
-            })?;
-
-            let status = resp.status().as_u16();
-            if status == 401 {
-                return Err(PlexClientError::Unauthorized);
+        let resp = builder.send().await.map_err(|e| {
+            if Self::is_connection_error(&e) {
+                PlexClientError::ConnectionFailed
+            } else {
+                PlexClientError::InvalidResponse
             }
-            if !(200..300).contains(&(status as usize)) {
-                return Err(PlexClientError::HttpError(status));
-            }
-            Ok(())
-        })
-        .await
+        })?;
+
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(PlexClientError::Unauthorized);
+        }
+        if !(200..300).contains(&(status as usize)) {
+            return Err(PlexClientError::HttpError(status));
+        }
+        Ok(())
     }
 
     /// The server's clock, in Unix seconds, read from the `Date` header of a
@@ -335,58 +307,37 @@ impl PlexClient {
     /// `lastViewedAt` are written on this clock, so "changed since" filters
     /// must be anchored to it rather than to the client's.
     pub async fn server_time(&self) -> Result<i64, PlexClientError> {
-        self.with_retry(|| async {
-            let (base, token) = self.read_state()?;
-            let url = join_path(&base, "identity").map_err(|_| PlexClientError::InvalidResponse)?;
-            let builder = self.apply_standard_headers(self.http.get(url), Some(&token));
+        let (base, token) = self.read_state()?;
+        let url = join_path(&base, "identity").map_err(|_| PlexClientError::InvalidResponse)?;
+        let builder = self.apply_standard_headers(self.http.get(url), Some(&token));
 
-            let resp = builder.send().await.map_err(|e| {
-                if Self::is_connection_error(&e) {
-                    PlexClientError::ConnectionFailed
-                } else {
-                    PlexClientError::InvalidResponse
-                }
-            })?;
-
-            let status = resp.status().as_u16();
-            if status == 401 {
-                return Err(PlexClientError::Unauthorized);
+        let resp = builder.send().await.map_err(|e| {
+            if Self::is_connection_error(&e) {
+                PlexClientError::ConnectionFailed
+            } else {
+                PlexClientError::InvalidResponse
             }
-            if !(200..300).contains(&(status as usize)) {
-                return Err(PlexClientError::HttpError(status));
-            }
+        })?;
 
-            let date = resp
-                .headers()
-                .get(reqwest::header::DATE)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|s| httpdate::parse_http_date(s).ok())
-                .ok_or(PlexClientError::InvalidResponse)?;
-            date.duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs() as i64)
-                .map_err(|_| PlexClientError::InvalidResponse)
-        })
-        .await
-    }
-
-    async fn with_retry<F, Fut, T>(&self, work: F) -> Result<T, PlexClientError>
-    where
-        F: Fn() -> Fut,
-        Fut: Future<Output = Result<T, PlexClientError>>,
-    {
-        match work().await {
-            Ok(v) => Ok(v),
-            Err(PlexClientError::ConnectionFailed) => {
-                if let Some(cb) = self.reconnect_callback() {
-                    if cb().await {
-                        return work().await;
-                    }
-                }
-                Err(PlexClientError::ConnectionFailed)
-            }
-            Err(e) => Err(e),
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(PlexClientError::Unauthorized);
         }
+        if !(200..300).contains(&(status as usize)) {
+            return Err(PlexClientError::HttpError(status));
+        }
+
+        let date = resp
+            .headers()
+            .get(reqwest::header::DATE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| httpdate::parse_http_date(s).ok())
+            .ok_or(PlexClientError::InvalidResponse)?;
+        date.duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .map_err(|_| PlexClientError::InvalidResponse)
     }
+
 
     /// Every resource (servers, players, clients) the account can see on
     /// plex.tv.

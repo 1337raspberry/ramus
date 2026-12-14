@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use parking_lot::Mutex;
@@ -104,12 +103,6 @@ struct MatchCache {
 }
 
 impl GenreMapper {
-    /// Load from a genre hierarchy JSON file.
-    pub fn from_json_file(path: &Path) -> Result<Self, GenreMapperError> {
-        let data = std::fs::read(path)?;
-        Self::from_json_bytes(&data)
-    }
-
     /// Load from raw JSON bytes.
     pub fn from_json_bytes(data: &[u8]) -> Result<Self, GenreMapperError> {
         let raw: GenreFile = serde_json::from_slice(data)?;
