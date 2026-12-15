@@ -3,6 +3,7 @@ import {
   showNativeVisualizer,
   updateNativeVisualizer,
   type NativeBackdropPayload,
+  type NativeVisualizerFrame,
 } from "./commands";
 import { adjustedRgb, readUltraBlurOpacity } from "./ultraBlurTone";
 import type { UltraBlurColors } from "./types";
@@ -20,6 +21,8 @@ import { reportCoveredByNativeView } from "./webviewVisibility";
  */
 let requests: Promise<unknown> = Promise.resolve();
 let shown = false;
+/** Whether the view that is up covers the whole page (no frame given). */
+let covering = false;
 
 function enqueue<T>(run: () => Promise<T>): Promise<T> {
   const next = requests.then(run, run);
@@ -44,15 +47,22 @@ export function nativeBackdrop(colors: UltraBlurColors): NativeBackdropPayload {
   };
 }
 
-/** Open the native visualiser; resolves false where it can't draw. */
-export function openNativeVisualizer(colors: UltraBlurColors, playing: boolean): Promise<boolean> {
+/** Open the native visualiser; resolves false where it can't draw. With a
+ * `frame` it covers only that rectangle of the page, which stays live
+ * around it; without one it covers the screen. */
+export function openNativeVisualizer(
+  colors: UltraBlurColors,
+  playing: boolean,
+  frame?: NativeVisualizerFrame,
+): Promise<boolean> {
   return enqueue(async () => {
     try {
-      await showNativeVisualizer({ ...VISUALIZER_PARAMS }, nativeBackdrop(colors), playing);
+      await showNativeVisualizer({ ...VISUALIZER_PARAMS }, nativeBackdrop(colors), playing, frame);
       shown = true;
-      // The native view covers the whole page: stop the page's position
-      // ticks until it closes.
-      reportCoveredByNativeView(true);
+      covering = !frame;
+      // A native view over the whole page: stop the page's position ticks
+      // until it closes.
+      if (covering) reportCoveredByNativeView(true);
       return true;
     } catch (e) {
       console.info("[visualizer] drawing in the page:", e);
@@ -66,6 +76,7 @@ export function updateNativeVisualizerState(update: {
   backdrop?: NativeBackdropPayload;
   playing?: boolean;
   clearFrames?: boolean;
+  frame?: NativeVisualizerFrame;
 }): void {
   enqueue(async () => {
     if (!shown) return;
@@ -80,7 +91,8 @@ export function closeNativeVisualizer(): void {
     shown = false;
     // Uncovered first, so the position the page missed is on its way before
     // the page reappears.
-    reportCoveredByNativeView(false);
+    if (covering) reportCoveredByNativeView(false);
+    covering = false;
     await hideNativeVisualizer();
   }).catch((e) => console.warn("[visualizer] native close failed:", e));
 }

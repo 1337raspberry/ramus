@@ -15,6 +15,7 @@ import MobileFilterPanel from "./MobileFilterPanel";
 import MobileSortSheet from "./MobileSortSheet";
 import { countryToFlag } from "../lib/countryFlag";
 import { findGenreNodeById } from "../lib/genreTree";
+import { useSideStrip } from "../lib/devicePosture";
 
 let savedGridScroll = 0;
 let savedGridKey = "";
@@ -102,7 +103,10 @@ function SortIcon({ mode }: { mode: string }) {
 /** The phone layout's column count, and the floor on wider viewports. */
 const MIN_COLS = 3;
 /** Card width the column count is derived from once the grid is wider than a phone. */
-const TARGET_CARD_WIDTH = 160;
+const TARGET_CARD_WIDTH = 148;
+/** The same beside a side strip: the pane is short as well as narrow there,
+ * and smaller cards keep three rows of covers on screen. */
+const TARGET_CARD_WIDTH_STRIP = 116;
 /** `.mobile-album-grid-scroll` side padding (16px each side) and the row's column gap — keep in sync with the CSS. */
 const GRID_SIDE_PADDING = 32;
 const GRID_GAP = 14;
@@ -110,9 +114,9 @@ const GRID_GAP = 14;
 const ROW_HEIGHT = 210;
 
 /** Columns that fit `width` at roughly TARGET_CARD_WIDTH per card, never fewer than the phone layout. */
-function columnsForWidth(width: number): number {
+function columnsForWidth(width: number, target: number): number {
   if (width <= 0) return MIN_COLS;
-  const fit = Math.floor((width - GRID_SIDE_PADDING + GRID_GAP) / (TARGET_CARD_WIDTH + GRID_GAP));
+  const fit = Math.floor((width - GRID_SIDE_PADDING + GRID_GAP) / (target + GRID_GAP));
   return Math.max(MIN_COLS, fit);
 }
 
@@ -461,6 +465,11 @@ const VirtualizedAlbumGrid = memo(function VirtualizedAlbumGrid({ albums }: { al
   const [scrolled, setScrolled] = useState(false);
   const [rowHeight, setRowHeight] = useState(ROW_HEIGHT);
   const [cols, setCols] = useState(MIN_COLS);
+  const sideStrip = useSideStrip();
+  // The scroller's width, kept so a width change that leaves the column
+  // count alone (a fold, a rotation, a pane resize) still re-measures the
+  // row: the cards are square, so their height follows the width.
+  const [gridWidth, setGridWidth] = useState(0);
   const rowCount = Math.ceil(albums.length / cols);
   const estimate = useCallback(() => rowHeight, [rowHeight]);
 
@@ -511,19 +520,24 @@ const VirtualizedAlbumGrid = memo(function VirtualizedAlbumGrid({ albums }: { al
         if (h !== rowHeight) setRowHeight(h);
       }
     }
-  }, [rowHeight, albums, cols]);
+  }, [rowHeight, albums, cols, gridWidth]);
 
   // The column count follows the scroller's width: a tablet, a rotation, or
   // a side pane all change how many cards fit a row.
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const apply = () => setCols(columnsForWidth(el.clientWidth));
+    const apply = () => {
+      setCols(
+        columnsForWidth(el.clientWidth, sideStrip ? TARGET_CARD_WIDTH_STRIP : TARGET_CARD_WIDTH),
+      );
+      setGridWidth(el.clientWidth);
+    };
     apply();
     const observer = new ResizeObserver(apply);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [sideStrip]);
 
   // The virtualizer only consults `estimateSize` when it (re)builds its
   // measurement cache, so a new estimate on its own changes nothing: every

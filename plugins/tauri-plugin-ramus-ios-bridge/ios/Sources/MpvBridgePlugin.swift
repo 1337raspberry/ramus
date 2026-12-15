@@ -69,10 +69,21 @@ class MpvBridgePlugin: Plugin {
     private let webAuth = WebAuthSheet()
     /// Main queue only.
     private let haptics = Haptics()
+    /// The fold's last reported state on a folding phone; `nil` on a device
+    /// without one, and before the first report. Main queue only.
+    private var hinge: HingeState?
+    /// The side strip last sent to the page, and the timer that re-reads
+    /// it. Main queue only.
+    private var sentStrip: SideStrip?
+    private var stripTimer: Timer?
+    /// The page rectangle the native visualiser covers, when it was shown
+    /// with one. Main queue only.
+    private var nativeVisualizerFrame: NativeVisualizerFrame?
 
     override func load(webview: WKWebView) {
         self.webView = webview
-        setRootOrientations(Self.everydayOrientations)
+        setRootOrientations(everydayOrientations)
+        installHingeObserver(on: webview)
         webview.scrollView.keyboardDismissMode = .interactive
         // iOS 26 dims and blurs the top of a scroll view under the status
         // bar. The outer scroll view never scrolls (see `scrollPin`), so
@@ -521,9 +532,133 @@ class MpvBridgePlugin: Plugin {
     /// Orientations outside the full-screen visualiser: the iPhone
     /// interface is portrait-only; iPad turns every way. `Info.plist` also
     /// lists landscape for iPhone, or the visualiser could never turn, so
-    /// this mask is what holds every other screen upright.
-    private static var everydayOrientations: UIInterfaceOrientationMask {
-        UIDevice.current.userInterfaceIdiom == .phone ? .portrait : .all
+    /// this mask is what holds every other screen upright. A folding phone
+    /// turns to landscape too while its inner screen is the lit one, which
+    /// is laid out for both ways; its outer screen stays upright like any
+    /// other phone.
+    private var everydayOrientations: UIInterfaceOrientationMask {
+        let idiom = manager.viewController?.traitCollection.userInterfaceIdiom ?? .phone
+        guard idiom == .phone else { return .all }
+        return hinge?.isOpen == true ? .allButUpsideDown : .portrait
+    }
+
+    // MARK: - Hinge
+
+    /// Follow the fold of a folding phone: each change is kept, applied to
+    /// the orientations the interface may take, and sent to the page.
+    private func installHingeObserver(on view: UIView) {
+        guard #available(iOS 27.1, *) else { return }
+        let interaction = UIHingeInteraction { [weak self] _, update in
+            guard let self else { return }
+            let next = update.hinge.flatMap { HingeState(status: $0.status, angle: $0.angle) }
+            guard next != self.hinge else { return }
+            let wasOpen = self.hinge?.isOpen == true
+            self.hinge = next
+            if (next?.isOpen == true) != wasOpen, self.visualizerRestore == nil {
+                self.setRootOrientations(self.everydayOrientations)
+            }
+            self.sendHingeToPage()
+            self.sendStripToPage(force: false)
+            self.followStrip()
+        }
+        view.addInteraction(interaction)
+    }
+
+    /// The part of a side edge the system draws over, as the page reads
+    /// it: `edge` is `left`, `right` or `none`, and `top` is how far down
+    /// that edge the system's own items reach, in points. Below `top` the
+    /// strip is free for the page's controls. `axis` is the x of the line
+    /// the system's items are centred on, for the page to stand its own
+    /// controls on. `span` is how far in from the edge they reach, and
+    /// `corner` says they only fill a top corner, leaving the rest of the
+    /// top safe area free. Sent only when it changes, unless `force`.
+    private func sendStripToPage(force: Bool) {
+        let strip = currentStrip()
+        guard force || strip != sentStrip else { return }
+        sentStrip = strip
+        dispatchPageEvent(
+            "ramus-strip",
+            detail: [
+                "edge": strip.edge, "top": strip.top, "axis": strip.axis, "span": strip.span,
+                "corner": strip.corner,
+            ])
+    }
+
+    /// Read the strip from the regions the system reserves over the web
+    /// view. Only a region lying along a side edge counts: a status bar
+    /// across the top spans the width, and a camera housing clear of both
+    /// sides is already inside the top safe area.
+    /// How far in from the screen edge the system centres a side strip's
+    /// items, as a share of the strip's width (measured: 47.8 of 84 points).
+    private static let stripAxisInset: CGFloat = 0.57
+
+    private func currentStrip() -> SideStrip {
+        guard #available(iOS 27.1, *), let view = webView else { return .none }
+        let bounds = view.bounds
+        let regions = view.reservedRegions(kind: .occlusion).map(\.frame)
+        var edge = "none"
+        var column = CGRect.null
+        for frame in regions where frame.width < bounds.width / 2 {
+            if frame.maxX >= bounds.maxX - 1 {
+                edge = "right"
+            } else if frame.minX <= bounds.minX + 1 {
+                edge = "left"
+            } else {
+                continue
+            }
+            column = column.union(frame)
+        }
+        guard edge != "none" else { return .none }
+        // The camera housing is a region of its own inside the column, and
+        // the system centres its items on it rather than on the column.
+        // A screen with no camera keeps its items on the same line, the same
+        // distance in from the edge, and reports nothing to read it from.
+        let housing = regions.first { $0 != column && column.contains($0) }
+        let inset = column.width * Self.stripAxisInset
+        let axis =
+            housing?.midX ?? (edge == "right" ? column.maxX - inset : column.minX + inset)
+        // With the screen upright the same items lie along the top instead,
+        // in the corner: the side has no safe area, and the top safe area
+        // spans the width though only the corner is drawn over.
+        let sideInset = edge == "right" ? view.safeAreaInsets.right : view.safeAreaInsets.left
+        return SideStrip(
+            edge: edge, top: Int(column.maxY.rounded(.up)), axis: (axis * 10).rounded() / 10,
+            span: Int(column.width.rounded(.up)), corner: sideInset < 1)
+    }
+
+    /// Re-read the strip once a second while the app is in front. The
+    /// system grows its part of the strip for a Live Activity and turns it
+    /// to the other side with the device, and reports neither.
+    private func followStrip() {
+        guard stripTimer == nil else { return }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard UIApplication.shared.applicationState == .active else { return }
+                self?.sendStripToPage(force: false)
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        stripTimer = timer
+    }
+
+    /// The fold as the page reads it: `status` is `closed`, `partial`,
+    /// `open` or `none` (no hinge), `angle` is in whole degrees.
+    private func sendHingeToPage() {
+        dispatchPageEvent("ramus-hinge", detail: [
+            "status": hinge?.name ?? "none",
+            "angle": hinge?.degrees ?? 0,
+        ])
+    }
+
+    /// Send the fold's state to the page again. A page that has just loaded
+    /// asks for it: the event is otherwise sent only when the fold moves.
+    @objc public func reportHinge(_ invoke: Invoke) throws {
+        DispatchQueue.main.async { [weak self] in
+            self?.sendHingeToPage()
+            self?.sendStripToPage(force: true)
+        }
+        invoke.resolve([:])
     }
 
     /// Enter or leave the visualiser's presentation: landscape only (with
@@ -570,11 +705,14 @@ class MpvBridgePlugin: Plugin {
     private func leaveVisualizerPresentation() {
         guard let restore = visualizerRestore else { return }
         visualizerRestore = nil
-        let everyday = Self.everydayOrientations
+        let everyday = everydayOrientations
         setRootOrientations(everyday)
-        if let orientation = Self.heldOrientation(within: everyday) ?? restore.orientation {
-            requestOrientations(orientation)
-        }
+        // A folding phone can enter on one screen and leave on the other, so
+        // the orientation it had may no longer be allowed. A refused request
+        // leaves the scene asking for landscape, and it then stays that way
+        // once a wider mask applies.
+        let wanted = Self.heldOrientation(within: everyday) ?? restore.orientation
+        requestOrientations(wanted.flatMap { everyday.contains($0) ? $0 : nil } ?? everyday)
         UIDevice.current.endGeneratingDeviceOrientationNotifications()
         setRootFlag("setPrefersStatusBarHidden:", restore.statusBarHidden)
         setRootFlag("setPrefersHomeIndicatorAutoHidden:", restore.homeIndicatorAutoHidden)
@@ -667,7 +805,8 @@ class MpvBridgePlugin: Plugin {
 
     // MARK: - Native visualiser
 
-    /// Show the native full-screen visualiser directly above the web view.
+    /// Show the native visualiser directly above the web view: over the
+    /// whole screen, or over the page rectangle the arguments name.
     /// The shaders are compiled here, on the command queue, before the view
     /// is built on the main queue. Building the two Metal renderers is part
     /// of that same off-main work: each does a handful of
@@ -699,14 +838,19 @@ class MpvBridgePlugin: Plugin {
             view.onDismiss = { [weak self] in
                 self?.trigger("nativeVisualizerDismiss", data: [:])
             }
-            view.translatesAutoresizingMaskIntoConstraints = false
             parent.insertSubview(view, aboveSubview: webView)
-            NSLayoutConstraint.activate([
-                view.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
-                view.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
-                view.topAnchor.constraint(equalTo: parent.topAnchor),
-                view.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
-            ])
+            self.nativeVisualizerFrame = args.frame
+            if let rect = args.frame?.rect {
+                view.frame = rect.offsetBy(dx: webView.frame.minX, dy: webView.frame.minY)
+            } else {
+                view.translatesAutoresizingMaskIntoConstraints = false
+                NSLayoutConstraint.activate([
+                    view.leadingAnchor.constraint(equalTo: parent.leadingAnchor),
+                    view.trailingAnchor.constraint(equalTo: parent.trailingAnchor),
+                    view.topAnchor.constraint(equalTo: parent.topAnchor),
+                    view.bottomAnchor.constraint(equalTo: parent.bottomAnchor),
+                ])
+            }
             self.setNativeFeed(feed)
             self.nativeVisualizer = view
             view.start()
@@ -722,9 +866,17 @@ class MpvBridgePlugin: Plugin {
             if let playing = args.playing { feed.isPlaying = playing }
             if args.clearFrames == true { feed.clearFrames() }
         }
-        if let backdrop = args.backdrop {
+        if args.backdrop != nil || args.frame != nil {
             DispatchQueue.main.async { [weak self] in
-                self?.nativeVisualizer?.setBackdrop(backdrop)
+                guard let self, let view = self.nativeVisualizer else { return }
+                if let backdrop = args.backdrop { view.setBackdrop(backdrop) }
+                // Only a visualiser shown with a rectangle moves: one that
+                // covers the screen is held there by its constraints.
+                if self.nativeVisualizerFrame != nil, let frame = args.frame, let rect = frame.rect,
+                   let webView = self.webView {
+                    self.nativeVisualizerFrame = frame
+                    view.frame = rect.offsetBy(dx: webView.frame.minX, dy: webView.frame.minY)
+                }
             }
         }
         invoke.resolve([:])
@@ -770,6 +922,7 @@ class MpvBridgePlugin: Plugin {
         nativeVisualizer?.stop()
         nativeVisualizer?.removeFromSuperview()
         nativeVisualizer = nil
+        nativeVisualizerFrame = nil
     }
 
     // MARK: - Keyboard
@@ -844,6 +997,10 @@ class MpvBridgePlugin: Plugin {
         strip.alignment = .center
         strip.spacing = 4
         strip.isLayoutMarginsRelativeArrangement = true
+        // The page may place the bar inside the top safe area, beside status
+        // items that fill only a corner of it; the margins must not push
+        // the bar back out.
+        strip.insetsLayoutMarginsFromSafeArea = false
         strip.directionalLayoutMargins = NSDirectionalEdgeInsets(
             top: 0, leading: 0, bottom: 0, trailing: 10)
         strip.overrideUserInterfaceStyle = .dark
@@ -1052,6 +1209,47 @@ class RecoveryGraceArgs: Decodable {
 class VisualizerPresentationArgs: Decodable {
     let active: Bool
     let keepAwake: Bool
+}
+
+/// The fold of a folding phone, as UIKit last reported it.
+/// The part of a side edge of the screen that the system draws over.
+struct SideStrip: Equatable {
+    /// `left`, `right`, or `none` where no side edge is drawn over.
+    let edge: String
+    /// How far down the edge the system's items reach, in points.
+    let top: Int
+    /// The x the system's items are centred on, in points.
+    let axis: CGFloat
+    /// How far in from the edge the system's items reach, in points.
+    let span: Int
+    /// Whether the items sit in a top corner, inside the top safe area,
+    /// with no side safe area of their own.
+    let corner: Bool
+
+    static let none = SideStrip(edge: "none", top: 0, axis: 0, span: 0, corner: false)
+}
+
+struct HingeState: Equatable {
+    /// `closed`, `partial` or `open`.
+    let name: String
+    /// The angle between the two halves, in whole degrees, so the small
+    /// movements of a hand-held hinge don't each reach the page.
+    let degrees: Int
+
+    @available(iOS 27.1, *)
+    init?(status: UIHinge.Status, angle: CGFloat) {
+        switch status {
+        case .closed: name = "closed"
+        case .partiallyOpen: name = "partial"
+        case .fullyOpen: name = "open"
+        default: return nil
+        }
+        degrees = angle.isFinite ? Int((angle * 180 / .pi).rounded()) : 0
+    }
+
+    /// Whether the inner screen is the lit one. UIKit reports `closed` for
+    /// as long as the outer screen is lit, whatever the angle.
+    var isOpen: Bool { name != "closed" }
 }
 
 /// What `setVisualizerPresentation` puts back when the visualiser closes.

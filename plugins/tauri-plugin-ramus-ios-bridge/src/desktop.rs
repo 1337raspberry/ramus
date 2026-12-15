@@ -101,6 +101,11 @@ impl<R: Runtime> RamusIosBridge<R> {
     pub fn dismiss_keyboard(&self) -> crate::Result<()> {
         Ok(())
     }
+
+    pub fn report_hinge(&self) -> crate::Result<()> {
+        Ok(())
+    }
+
     pub fn haptic(&self, _effect: &str, _value: Option<f64>) -> crate::Result<()> {
         Ok(())
     }

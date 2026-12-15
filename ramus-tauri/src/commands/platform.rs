@@ -13,6 +13,22 @@ pub async fn dismiss_keyboard(app: tauri::AppHandle) -> CmdResult<()> {
     Ok(())
 }
 
+/// Ask the host to send the fold's state to the page again, as the
+/// `ramus-hinge` page event. Only a folding iPhone answers; elsewhere this
+/// does nothing and the page keeps its flat default.
+#[tauri::command]
+pub async fn report_hinge(app: tauri::AppHandle) -> CmdResult<()> {
+    #[cfg(target_os = "ios")]
+    {
+        use tauri_plugin_ramus_ios_bridge::RamusIosBridgeExt;
+        app.ramus_ios_bridge()
+            .report_hinge()
+            .map_err(|e| e.to_string())?;
+    }
+    let _ = app;
+    Ok(())
+}
+
 /// Play a named haptic effect. Only the iPhone has any; elsewhere this does
 /// nothing.
 #[tauri::command]

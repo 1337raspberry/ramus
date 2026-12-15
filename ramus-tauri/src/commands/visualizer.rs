@@ -21,6 +21,8 @@ struct ShowArgs {
     params: Value,
     backdrop: Value,
     playing: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    frame: Option<Value>,
     layout: super::spectrum::SpectrumLayout,
 }
 
@@ -33,10 +35,14 @@ struct UpdateArgs {
     playing: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     clear_frames: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    frame: Option<Value>,
 }
 
 /// Show the native visualiser. `params` is the page's `VISUALIZER_PARAMS`,
-/// `backdrop` the toned corner colours and dim.
+/// `backdrop` the toned corner colours and dim, `frame` the page rectangle
+/// to cover (`{x, y, width, height}` in CSS pixels), or none for the whole
+/// screen.
 #[tauri::command]
 pub async fn show_native_visualizer(
     app: tauri::AppHandle,
@@ -44,6 +50,7 @@ pub async fn show_native_visualizer(
     params: Value,
     backdrop: Value,
     playing: bool,
+    frame: Option<Value>,
 ) -> CmdResult<()> {
     #[cfg(target_os = "ios")]
     {
@@ -52,6 +59,7 @@ pub async fn show_native_visualizer(
             params,
             backdrop,
             playing,
+            frame,
             layout: super::spectrum::get_spectrum_layout(),
         };
         app.ramus_ios_bridge()
@@ -62,7 +70,7 @@ pub async fn show_native_visualizer(
     }
     #[cfg(not(target_os = "ios"))]
     {
-        let _ = (app, state, params, backdrop, playing);
+        let _ = (app, state, params, backdrop, playing, frame);
         Err("the native visualiser is iOS only".into())
     }
 }
@@ -76,6 +84,7 @@ pub async fn update_native_visualizer(
     backdrop: Option<Value>,
     playing: Option<bool>,
     clear_frames: Option<bool>,
+    frame: Option<Value>,
 ) -> CmdResult<()> {
     if !state.native_visualizer.is_active() {
         return Ok(());
@@ -84,6 +93,7 @@ pub async fn update_native_visualizer(
         backdrop,
         playing,
         clear_frames,
+        frame,
     };
     #[cfg(target_os = "ios")]
     {

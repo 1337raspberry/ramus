@@ -25,6 +25,9 @@ const THUD_AT = 0.4;
  *  sheet. */
 const CLASS_TRANSITION_MS = 300;
 const CURVE = "cubic-bezier(0.2, 0.9, 0.2, 1)";
+/** Share of the sheet's height a drag covers where the sheet cross-fades
+ *  in place rather than sliding (see `inSideStrip`). */
+const STRIP_TRAVEL_FRACTION = 0.5;
 /** Custom property the sheet's content rows read their opacity from. */
 const CONTENT_OPACITY = "--np-content-opacity";
 /** Custom property that collapses the mini-player's backdrop to its own box. */
@@ -60,6 +63,9 @@ export interface SheetDragRefs {
   body: RefObject<HTMLDivElement | null>;
   header: RefObject<HTMLElement | null>;
   heroArt: RefObject<HTMLDivElement | null>;
+  /** A second grabber inside the body, beside the artwork, for layouts
+   *  where the header's sits out of reach at the top edge. */
+  grab?: RefObject<HTMLDivElement | null>;
   mini: RefObject<HTMLDivElement | null>;
   miniArt: RefObject<HTMLElement | null>;
 }
@@ -70,6 +76,15 @@ interface Options {
   artSrc: string | null;
   onExpand: () => void;
   onCollapse: () => void;
+}
+
+/** Whether the mini-player stands in a side strip (lib/devicePosture.ts).
+ *  There it is a short column at one edge with no frame for the sheet to
+ *  rest on or slide out of, so the sheet stays where it is and the two
+ *  cross-fade: a panel sliding over the strip would show its top edge
+ *  cutting across the strip's controls for the whole gesture. */
+function inSideStrip(): boolean {
+  return document.documentElement.dataset.strip !== undefined;
 }
 
 function velocity(samples: { y: number; t: number }[]): number {
@@ -177,11 +192,25 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
     const measureTravel = (): number => {
       const sheet = refs.sheet.current;
       const h = sheet?.offsetHeight || window.innerHeight;
-      const miniH = refs.mini.current?.offsetHeight ?? 0;
+      const inStrip = inSideStrip();
+      const miniH = inStrip ? 0 : (refs.mini.current?.offsetHeight ?? 0);
       // Published for the closed transform in styles.css, so the class-driven
       // open/close animates between the same two positions a drag does.
       sheet?.style.setProperty(MINI_HEIGHT, `${miniH}px`);
-      return Math.max(1, h - miniH);
+      // A cross-fade has no distance of its own; half the screen is the
+      // drag that takes it from one end to the other.
+      return Math.max(1, inStrip ? h * STRIP_TRAVEL_FRACTION : h - miniH);
+    };
+
+    /** Where the sheet sits for a given translate: slid there, or in a side
+     *  strip faded to the matching point in place. */
+    const placeSheet = (sheet: HTMLElement, translate: number, travel: number) => {
+      if (inSideStrip()) {
+        sheet.style.transform = "none";
+        sheet.style.opacity = String(clamp01(1 - translate / travel));
+      } else {
+        sheet.style.transform = `translate3d(0, ${translate}px, 0)`;
+      }
     };
 
     /** `true`/`false` pin it; `null` hands it back to the class, which shows
@@ -197,6 +226,7 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       if (!sheet) return;
       sheet.style.transition = "";
       sheet.style.transform = "";
+      sheet.style.opacity = "";
       sheet.style.visibility = "";
       // Back to the class value, which already matches whichever state the
       // sheet just settled into.
@@ -218,7 +248,7 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       if (!mini) return;
       // Top edge pinned to the sheet's top edge: at the closed position the two
       // frames coincide, so this is zero and the bar sits where it always does.
-      mini.style.transform = `translate3d(0, ${translate - travel}px, 0)`;
+      mini.style.transform = inSideStrip() ? "none" : `translate3d(0, ${translate - travel}px, 0)`;
       mini.style.opacity = String(miniOpacity(clamp01(1 - translate / travel)));
       // Its backdrop layers run 100vh past the bar so the home-indicator area
       // stays filled. With the bar painting above the sheet that slab would
@@ -242,7 +272,7 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
     const applyFrame = (translate: number, travel: number) => {
       const sheet = refs.sheet.current;
       if (!sheet) return;
-      sheet.style.transform = `translate3d(0, ${translate}px, 0)`;
+      placeSheet(sheet, translate, travel);
       const p = clamp01(1 - translate / travel);
       morph.setProgress(p);
       sheet.style.setProperty(CONTENT_OPACITY, String(contentOpacity(p)));
@@ -273,11 +303,12 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       // transition to finish or the sheet jumps home for a frame.
       if (target === 0) live.current.onExpand();
 
-      sheet.style.transition = `transform ${ms}ms ${CURVE}, ${CONTENT_OPACITY} ${ms}ms ${CURVE}`;
+      const moved = inSideStrip() ? "opacity" : "transform";
+      sheet.style.transition = `${moved} ${ms}ms ${CURVE}, ${CONTENT_OPACITY} ${ms}ms ${CURVE}`;
       const mini = refs.mini.current;
       if (mini) mini.style.transition = `transform ${ms}ms ${CURVE}, opacity ${ms}ms ${CURVE}`;
       void sheet.offsetHeight;
-      sheet.style.transform = `translate3d(0, ${targetPx}px, 0)`;
+      placeSheet(sheet, targetPx, travel);
       sheet.style.setProperty(CONTENT_OPACITY, target === 0 ? "1" : "0");
       applyMini(targetPx, travel);
       morph.settle(target === 0 ? 1 : 0, ms);
@@ -310,7 +341,7 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       // transitionend bubbles up from every animated descendant, so the sheet
       // itself has to be the target.
       const onEnd = (e: TransitionEvent) => {
-        if (e.target === sheet && e.propertyName === "transform") finish();
+        if (e.target === sheet && e.propertyName === moved) finish();
       };
       sheet.addEventListener("transitionend", onEnd);
       settle.current.off = () => sheet.removeEventListener("transitionend", onEnd);
@@ -330,7 +361,13 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       d.travel = measureTravel();
       // Picking a drag up from wherever an interrupted settle had got to keeps
       // a grab-mid-animation from snapping.
-      d.base = interrupted ? currentTranslateY(sheet) : dir === 1 ? 0 : d.travel;
+      d.base = !interrupted
+        ? dir === 1
+          ? 0
+          : d.travel
+        : inSideStrip()
+          ? (1 - (parseFloat(getComputedStyle(sheet).opacity) || 0)) * d.travel
+          : currentTranslateY(sheet);
       d.translate = d.base;
       d.samples = [{ y, t: performance.now() }];
 
@@ -570,6 +607,16 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
         // artwork still scrolls to Up Next.
         holdBeforeClaim: (dy) => dy > 0 && dismissable(),
       });
+      // The in-body grabber is inside the scroller too, so it claims the
+      // same way. A handle floated over the body from outside it never sees
+      // the drag: the scroller underneath takes the touch.
+      const grab = refs.grab?.current;
+      if (grab) {
+        attach(grab, 1, {
+          canClaim: dismissable,
+          holdBeforeClaim: (dy) => dy > 0 && dismissable(),
+        });
+      }
     }
 
     // The non-drag path (tap, hardware back) has to fly the mini-player
@@ -623,6 +670,7 @@ export function useSheetDrag(refs: SheetDragRefs, opts: Options): void {
       if (sheet) {
         sheet.style.transition = "";
         sheet.style.transform = "";
+        sheet.style.opacity = "";
         sheet.style.visibility = "";
         sheet.style.removeProperty(CONTENT_OPACITY);
       }

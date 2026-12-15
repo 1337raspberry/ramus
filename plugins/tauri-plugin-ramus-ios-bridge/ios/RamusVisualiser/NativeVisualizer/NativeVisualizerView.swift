@@ -80,11 +80,18 @@ public final class NativeVisualizerView: UIView {
         ])
 
         isAccessibilityElement = true
-        accessibilityLabel = "Close visualiser"
         accessibilityTraits = .button
-        // Covers the web page underneath for VoiceOver too, so swiping
-        // can't navigate into content that isn't visible.
-        accessibilityViewIsModal = true
+        if args.frame == nil {
+            accessibilityLabel = "Close visualiser"
+            // Covers the web page underneath for VoiceOver too, so swiping
+            // can't navigate into content that isn't visible.
+            accessibilityViewIsModal = true
+        } else {
+            // Part of a layout: the page's controls around it stay
+            // reachable, and what a tap does is the page's decision.
+            accessibilityLabel = "Visualiser"
+            clipsToBounds = true
+        }
 
         let press = UILongPressGestureRecognizer(target: self, action: #selector(longPressed(_:)))
         press.minimumPressDuration = 0.5

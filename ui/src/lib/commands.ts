@@ -380,7 +380,6 @@ export const startFullSync = () => invoke<void>("start_full_sync");
 
 export const startIncrementalSync = () => invoke<void>("start_incremental_sync");
 
-
 // --- Settings ---
 
 export const getSettings = () => invoke<Settings>("get_settings");
@@ -525,13 +524,27 @@ export interface NativeBackdropPayload {
   opacity: number;
 }
 
+/** A page rectangle for the native visualiser to cover, in CSS pixels from
+ * the viewport's top-left corner. */
+export interface NativeVisualizerFrame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Ask the host for the fold's state again; it answers with a `ramus-hinge`
+ * page event on a folding iPhone and with nothing anywhere else. */
+export const reportHinge = () => invoke<void>("report_hinge");
+
 /** Show the full-screen visualiser natively (iOS). Rejects where it can't
  * draw (other platforms, no Metal), and the page draws its own instead. */
 export const showNativeVisualizer = (
   params: object,
   backdrop: NativeBackdropPayload,
   playing: boolean,
-) => invoke<void>("show_native_visualizer", { params, backdrop, playing });
+  frame?: NativeVisualizerFrame,
+) => invoke<void>("show_native_visualizer", { params, backdrop, playing, frame });
 
 /** Change the native visualiser's colours or play state, or clear its
  * frames; a no-op while it isn't showing. */
@@ -539,6 +552,7 @@ export const updateNativeVisualizer = (update: {
   backdrop?: NativeBackdropPayload;
   playing?: boolean;
   clearFrames?: boolean;
+  frame?: NativeVisualizerFrame;
 }) => invoke<void>("update_native_visualizer", update);
 
 /** Take the native visualiser down; a no-op when it isn't showing. */

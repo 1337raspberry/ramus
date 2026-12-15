@@ -25,15 +25,17 @@ export function useMediaQuery(query: string): boolean {
  * Touch viewports with tablet-class width. The single-pane phone
  * navigation stays, but the surfaces get more room: a wider album grid,
  * larger now-playing art, a capped content column. Phones top out well
- * under this width in portrait (the widest is ~440px). Turned to
+ * under this width in portrait (the widest is ~470px, a folding phone's
+ * outer screen); the same phone's inner screen held upright is ~670px and
+ * belongs here. Turned to
  * landscape (the full-screen visualiser does) a phone is wide enough, so
  * the height floor keeps it out: no phone is 500px tall in landscape.
  *
- * Keep in sync with the `(min-width: 700px)` media blocks in styles.css.
+ * Keep in sync with the `(min-width: 640px)` media blocks in styles.css.
  * Nothing consults it from TypeScript yet: the tablet tier is CSS-only,
  * and this is the documented anchor for that breakpoint.
  */
-export const TABLET_QUERY = "(pointer: coarse) and (min-width: 700px) and (min-height: 500px)";
+export const TABLET_QUERY = "(pointer: coarse) and (min-width: 640px) and (min-height: 500px)";
 
 /**
  * Wide enough to browse in two panes — navigation on the left, albums on

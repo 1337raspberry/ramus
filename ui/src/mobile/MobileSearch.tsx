@@ -11,6 +11,7 @@ import {
   dismissKeyboard,
 } from "../lib/commands";
 import { useArtUrl } from "../lib/useArtUrl";
+import { statusCornerRight } from "../lib/devicePosture";
 import { useLibraryStore } from "../stores/libraryStore";
 import type {
   SearchAlbumResult,
@@ -108,8 +109,17 @@ export default function MobileSearch({ onBack }: Props) {
     // width from the safe area on a phone; in the two-pane tablet layout
     // the view sits below the navigation pane's toolbar and spans only
     // that pane.
-    const rect = rootRef.current?.getBoundingClientRect();
-    showNativeSearchBar(lastQuery, Math.round(rect?.top ?? 0), Math.round(rect?.width ?? 0));
+    const place = () => {
+      const rect = rootRef.current?.getBoundingClientRect();
+      // Beside status items in the top corner the bar stops short of them.
+      const width = (rect?.width ?? 0) - statusCornerRight();
+      showNativeSearchBar(lastQuery, Math.round(rect?.top ?? 0), Math.round(width));
+    };
+    place();
+    window.addEventListener("ramus-strip", place);
+    // The slot moves when the viewport does (a rotation, a fold opening or
+    // closing); a repeat show re-places the bar that is already up.
+    window.addEventListener("resize", place);
 
     const onText = (e: Event) => {
       const detail = (e as CustomEvent).detail;
@@ -123,6 +133,8 @@ export default function MobileSearch({ onBack }: Props) {
     window.addEventListener("nativeSearchCancel", onCancel);
 
     return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("ramus-strip", place);
       hideNativeSearchBar();
       window.removeEventListener("nativeSearchText", onText);
       window.removeEventListener("nativeSearchCancel", onCancel);

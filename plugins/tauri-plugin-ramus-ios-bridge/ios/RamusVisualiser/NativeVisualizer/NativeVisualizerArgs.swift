@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// The spectrum's shape, fixed for the life of the app: bands per channel,
@@ -45,22 +46,42 @@ public struct NativeBackdrop: Decodable, Equatable {
     }
 }
 
+/// The rectangle of the page the visualiser covers, in the page's own
+/// CSS pixels (points, measured from the web view's top-left corner). The
+/// page sends one when the visualiser is a part of a layout (a stage with
+/// controls around it) and none when it takes the whole screen.
+public struct NativeVisualizerFrame: Decodable, Equatable {
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+
+    /// The rectangle, or nil when a value isn't finite or it has no area.
+    public var rect: CGRect? {
+        guard [x, y, width, height].allSatisfy(\.isFinite), width > 0, height > 0 else { return nil }
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
+
 /// What the `showNativeVisualizer` command carries: the ridge's tuning
 /// values (the frontend's `VISUALIZER_PARAMS`), the backdrop, whether
-/// playback is playing, and the spectrum layout Rust adds.
+/// playback is playing, the rectangle to cover (the whole screen when
+/// absent), and the spectrum layout Rust adds.
 public struct NativeVisualizerShowArgs: Decodable {
     let params: RidgeParams
     public let backdrop: NativeBackdrop
     public let playing: Bool
+    public let frame: NativeVisualizerFrame?
     public let layout: NativeSpectrumLayout
 
-    private enum CodingKeys: String, CodingKey { case params, backdrop, playing, layout }
+    private enum CodingKeys: String, CodingKey { case params, backdrop, playing, frame, layout }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         params = (try? c.decode(RidgeParams.self, forKey: .params)) ?? .standard
         backdrop = try c.decode(NativeBackdrop.self, forKey: .backdrop)
         playing = try c.decode(Bool.self, forKey: .playing)
+        frame = try c.decodeIfPresent(NativeVisualizerFrame.self, forKey: .frame)
         layout = try c.decode(NativeSpectrumLayout.self, forKey: .layout)
     }
 }
@@ -71,4 +92,6 @@ public struct NativeVisualizerUpdateArgs: Decodable {
     public let backdrop: NativeBackdrop?
     public let playing: Bool?
     public let clearFrames: Bool?
+    /// A new rectangle for a visualiser that was shown with one.
+    public let frame: NativeVisualizerFrame?
 }

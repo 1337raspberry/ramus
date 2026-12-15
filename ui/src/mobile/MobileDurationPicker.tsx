@@ -18,6 +18,9 @@ interface Props {
   onDismiss: () => void;
 }
 
+/** Width the menu needs to the right of its anchor's left edge. */
+const MENU_ROOM_PX = 170;
+
 /// A lightweight dropdown of suggestion target lengths. Both the dismiss scrim
 /// and the menu are portalled to `body` and positioned against the anchor's
 /// rect, so the menu always paints above everything regardless of the header's
@@ -26,13 +29,21 @@ export default function MobileDurationPicker({ anchorRef, onDismiss }: Props) {
   const target = useLibraryStore((s) => s.suggestionTargetMinutes);
   const setTarget = useLibraryStore((s) => s.setSuggestionTargetMinutes);
 
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = anchorRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setPos({ top: r.bottom + 4, left: r.left });
+    // Drop down from the button where the menu fits beside it; a button
+    // near the trailing edge (a header standing in a side strip) opens the
+    // menu to its left instead, level with it.
+    if (r.left + MENU_ROOM_PX <= window.innerWidth) {
+      setPos({ top: r.bottom + 4, left: r.left });
+    } else {
+      const top = Math.max(8, Math.min(r.top, window.innerHeight * 0.5 - 8));
+      setPos({ top, right: window.innerWidth - r.left + 4 });
+    }
   }, [anchorRef]);
 
   // Android hardware back / edge swipe dismisses the menu, not the whole
@@ -52,7 +63,7 @@ export default function MobileDurationPicker({ anchorRef, onDismiss }: Props) {
   return createPortal(
     <>
       <div className="mobile-duration-scrim" onClick={onDismiss} />
-      <div className="mobile-duration-menu" role="listbox" style={{ top: pos.top, left: pos.left }}>
+      <div className="mobile-duration-menu" role="listbox" style={pos}>
         <button
           type="button"
           className={`mobile-duration-option${target == null ? " active" : ""}`}

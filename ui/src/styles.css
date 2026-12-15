@@ -59,6 +59,13 @@
      and the iOS home indicator both work without platform branching. */
   --safe-top: max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px));
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px));
+  /* The side insets are independent of each other: a device whose status
+     bar runs down one edge reports the whole inset on that edge and none
+     on the other. Full-screen surfaces pad by each edge's own value so
+     their content keeps to the safe column while backgrounds still reach
+     the screen edges. */
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--android-inset-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--android-inset-right, 0px));
 
   /* Software-keyboard overlap with the webview, pushed by the iOS host
      (MpvBridgePlugin keyboard observer) — the keyboard slides over the
@@ -3173,7 +3180,8 @@ textarea {
   justify-content: center;
   height: 100%;
   width: 100%;
-  padding: 20px;
+  padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right))
+    calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
   position: relative;
   z-index: 1;
 }
@@ -4436,6 +4444,8 @@ body.is-fullscreen .focus-singalong {
   overflow: hidden;
   padding-top: var(--safe-top);
   padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   color: var(--text-primary);
   font-size: 15px;
   -webkit-tap-highlight-color: transparent;
@@ -4848,6 +4858,8 @@ body.is-fullscreen .focus-singalong {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
 
 .mobile-filter-panel {
@@ -6225,8 +6237,12 @@ body.is-fullscreen .focus-singalong {
 }
 
 .mobile-suggestion-card {
-  width: min(80vw, 360px);
-  height: min(80vw, 360px);
+  /* Four fifths of the column, not of the screen: beside a side safe area
+     the card would otherwise reach the scroll body's edge, which cuts its
+     shadow off in a line. */
+  --_card-size: min(calc((100vw - var(--safe-left) - var(--safe-right)) * 0.8), 360px);
+  width: var(--_card-size);
+  height: var(--_card-size);
   aspect-ratio: 1 / 1;
   flex-shrink: 0;
   border-radius: 14px;
@@ -6804,6 +6820,8 @@ body.is-fullscreen .focus-singalong {
      rather than a min/max floor so the gap above the system inset is the same
      regardless of platform. */
   padding-bottom: calc(var(--safe-bottom) + 16px);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   background: transparent;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   cursor: pointer;
@@ -6976,6 +6994,8 @@ body.is-fullscreen .focus-singalong {
      home indicator. Top stays raw because the header provides its own
      internal padding. */
   padding-bottom: calc(var(--safe-bottom) + 2px);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   will-change: transform;
   background: #0a0a0c;
   /* Closed, the sheet rests ON the mini-player's frame rather than off the
@@ -7091,6 +7111,10 @@ body.is-fullscreen .focus-singalong {
   top: 0;
   bottom: -80px;
   pointer-events: none;
+}
+
+.mobile-sheet-grab {
+  display: none;
 }
 
 .mobile-sheet-hint-bar {
@@ -7223,12 +7247,15 @@ body.is-fullscreen .focus-singalong {
   width: calc(100% + 48px);
 }
 
+/* The tabletop stage (`.mobile-sheet-stage`) shows the same treatment. */
+.mobile-sheet-stage .lyrics-overlay,
 .mobile-sheet-main.lyrics-mode .lyrics-overlay {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
+.mobile-sheet-stage .lyrics-scroll,
 .mobile-sheet-main.lyrics-mode .lyrics-scroll {
   padding: 28px 24px 44px;
   gap: 10px;
@@ -7249,6 +7276,7 @@ body.is-fullscreen .focus-singalong {
   );
 }
 
+.mobile-sheet-stage .lyrics-line,
 .mobile-sheet-main.lyrics-mode .lyrics-line {
   text-align: left;
   font-size: clamp(22px, 6.5vw, 30px);
@@ -7259,32 +7287,39 @@ body.is-fullscreen .focus-singalong {
   padding: 3px 0;
 }
 
+.mobile-sheet-stage .lyrics-line.past,
 .mobile-sheet-main.lyrics-mode .lyrics-line.past {
   color: rgba(255, 255, 255, 0.78);
 }
 
+.mobile-sheet-stage .lyrics-line.active,
 .mobile-sheet-main.lyrics-mode .lyrics-line.active {
   color: var(--accent);
 }
 
 /* Unsynced lyrics have no active line — keep everything readable. */
+.mobile-sheet-stage .lyrics-overlay.unsynced .lyrics-line,
 .mobile-sheet-main.lyrics-mode .lyrics-overlay.unsynced .lyrics-line {
   color: rgba(255, 255, 255, 0.85);
 }
 
 /* The overlay's built-in close is superseded by .mobile-lyrics-exit in
    the header row. */
+.mobile-sheet-stage .lyrics-close,
 .mobile-sheet-main.lyrics-mode .lyrics-close {
   display: none;
 }
 
+.mobile-sheet-stage .lyrics-source,
 .mobile-sheet-main.lyrics-mode .lyrics-source {
   text-align: left;
   font-size: 11px;
   padding: 18px 0 0;
 }
 
+.mobile-sheet-stage .lyrics-loading,
 .mobile-sheet-main.lyrics-mode .lyrics-loading,
+.mobile-sheet-stage .lyrics-empty,
 .mobile-sheet-main.lyrics-mode .lyrics-empty {
   background: transparent;
   backdrop-filter: none;
@@ -7737,6 +7772,8 @@ body.is-fullscreen .focus-singalong {
     border-radius: 0;
     padding-top: var(--safe-top);
     padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
     /* A full-screen sheet is a page, not a floating glass card — stay
        opaque so hub content can't glow through the glass. */
     background: #131318;
@@ -8073,7 +8110,8 @@ body.is-fullscreen .focus-singalong {
   display: flex;
   align-items: flex-end;
   animation: mobile-sheet-fade-in 150ms ease;
-  padding: 0 8px calc(8px + var(--safe-bottom));
+  padding: 0 calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom))
+    calc(8px + var(--safe-left));
 }
 /* Opened from inside the now-playing sheet (z-index 100), so it needs to
    clear it — matching the EQ and debug panels that share that context. */
@@ -8236,6 +8274,8 @@ body.is-fullscreen .focus-singalong {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
   animation: mobile-sheet-fade-in 150ms ease;
 }
 
@@ -8504,7 +8544,8 @@ body.is-fullscreen .focus-singalong {
 .toast {
   position: fixed;
   top: var(--safe-top);
-  left: 50%;
+  /* Centred in the safe column, not the screen. */
+  left: calc(50% + (var(--safe-left) - var(--safe-right)) / 2);
   transform: translateX(-50%) translateY(-100%);
   padding: 10px 20px;
   border-radius: 12px;
@@ -8926,8 +8967,8 @@ body.is-fullscreen .focus-singalong {
    the settings chassis at z-1000, since it serves a field inside it. */
 .keyboard-done-bar {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: var(--safe-left);
+  right: var(--safe-right);
   bottom: var(--keyboard-inset);
   z-index: 1200;
   /* A focused field does not imply an on-screen keyboard: with a hardware
@@ -9011,13 +9052,13 @@ body.is-fullscreen .focus-singalong {
 }
 
 /* ===== Tablet-class touch viewports (iPad) =====
-   Breakpoints mirror lib/useMediaQuery.ts. From 700px the phone layouts
+   Breakpoints mirror lib/useMediaQuery.ts. From 640px the phone layouts
    simply get room; from 900px MobileApp browses in two panes
    (`.mobile-root.split`). The 500px height floor keeps a phone turned to
    landscape (the full-screen visualiser) on the phone layout. Keep the
    two in sync. */
 
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 500px) {
+@media (pointer: coarse) and (min-width: 640px) and (min-height: 500px) {
   /* Seven icons spread across a tablet read as unrelated controls; keep
      them in a phone-width cluster. The split layout's pane is narrow
      enough already. */
@@ -9064,7 +9105,7 @@ body.is-fullscreen .focus-singalong {
    landscape) matches both. Without the height guard the two interleave —
    this block's buttons with that block's glyphs — exactly where vertical
    room is scarcest. */
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 681px) {
+@media (pointer: coarse) and (min-width: 640px) and (min-height: 681px) {
   .mobile-sheet-transport {
     gap: 30px;
     margin-top: 14px;
@@ -9096,7 +9137,10 @@ body.is-fullscreen .focus-singalong {
 @media (pointer: coarse) and (min-width: 900px) and (min-height: 500px) {
   .mobile-root.split {
     display: grid;
-    grid-template-columns: 360px minmax(0, 1fr);
+    /* A third of the width, within limits: on the narrowest split screens
+       (a folding phone's inner screen, with a side status bar taking its
+       share too) the full 360px would leave the album grid short. */
+    grid-template-columns: clamp(300px, 34vw, 360px) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
   }
 
@@ -9123,7 +9167,12 @@ body.is-fullscreen .focus-singalong {
 
   .mobile-sheet-main:not(.lyrics-mode) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* The boundary between the columns sits on the screen's vertical
+       centre line whatever the side insets are: the first column ends half
+       a gap short of 50vw, measured from the sheet's own padded edge. On a
+       folding screen that line is the fold, so the art fills one leaf and
+       the controls the other. */
+    grid-template-columns: calc(50vw - var(--safe-left) - 40px - 24px) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto auto auto auto auto auto 1fr;
     grid-template-areas:
       "art top"
@@ -9148,7 +9197,10 @@ body.is-fullscreen .focus-singalong {
 
   .mobile-sheet-main:not(.lyrics-mode) .mobile-sheet-art {
     grid-area: art;
-    --_art-size: min(calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px), 44vw);
+    --_art-size: min(
+      calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px),
+      calc(50vw - var(--safe-left) - 64px)
+    );
     flex: none;
     width: var(--_art-size);
     height: var(--_art-size);
@@ -9156,7 +9208,7 @@ body.is-fullscreen .focus-singalong {
     max-height: none;
     min-height: 0;
     margin: 0;
-    justify-self: end;
+    justify-self: center;
     align-self: center;
   }
 
@@ -9217,4 +9269,605 @@ body.is-fullscreen .focus-singalong {
     margin: 8px 0 0;
     width: 100%;
   }
+}
+
+/* ===== Folding phone postures =====
+   lib/devicePosture.ts names them; these blocks come last so they win over
+   the tiers above at equal specificity. */
+
+/* What the stood-up half shows in either posture (mobile/StageVisualizer):
+   on iOS the native view is placed over this box, elsewhere the page draws
+   the ridge inside it. */
+.stage-visualizer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage-toggle {
+  display: inline-flex;
+  align-self: center;
+  flex: none;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.stage-toggle button {
+  width: 40px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stage-toggle button.active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* --- Tabletop: the now-playing sheet across a horizontal fold ---
+   Everything the sheet normally stacks (grabber, title, seek bar,
+   transport, dock) moves to the lower half, which lies flat; the upper
+   half, which stands up, is the stage: the art, the visualiser, or the
+   lyrics. The stage draws its own copy of the art. The one in the scroll
+   body can't be moved up there, because WebKit clips an absolutely
+   positioned child to its scrolling ancestor even when its containing
+   block is outside it; it stays mounted (palette extraction reads it) but
+   out of flow and unseen. */
+.mobile-sheet.tabletop {
+  /* The stage stops this far short of the fold: the panel curves through
+     the crease, and anything drawn there bends with it. */
+  --fold-gutter: 28px;
+  padding-top: 50dvh;
+}
+
+.mobile-sheet.tabletop .mobile-sheet-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50dvh;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--fold-gutter);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-sheet-stage-art {
+  height: min(calc(100% - 40px), calc(100vw - 96px));
+  aspect-ratio: 1 / 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 32px 64px -24px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.mobile-sheet-stage-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mobile-sheet-stage .np-lyrics-overlay {
+  position: absolute;
+  top: var(--safe-top);
+  left: var(--safe-left);
+  right: var(--safe-right);
+  bottom: var(--fold-gutter);
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+
+.mobile-sheet.tabletop .stage-visualizer {
+  bottom: var(--fold-gutter);
+}
+
+.mobile-sheet.tabletop .mobile-sheet-header {
+  gap: 10px;
+}
+
+.mobile-sheet.tabletop .mobile-sheet-art {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  flex: none;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+}
+
+/* Side strip (`html[data-strip]`, lib/devicePosture.ts): a screen whose
+   status items run down one side edge. Rules for the phone-width screen
+   alone, where a screen's own header joins the strip and the page runs
+   under it, are `html[data-strip-phone]`; the two-pane screen keeps its
+   headers in their panes. The dock stands up in
+   the part of the strip below them (`--strip-top`), joined by the lyrics
+   and favourite buttons, so the page keeps its full height for the art. */
+html[data-strip] .mobile-sheet > .mobile-sheet-dock {
+  position: absolute;
+  top: calc(var(--strip-top) + 2px);
+  bottom: calc(var(--safe-bottom) + 6px);
+  height: auto;
+  padding: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--strip-slot-gap);
+}
+
+/* Every control in the strip sits on one ladder of slots: the same first
+   position under the system's items and the same pitch on every screen,
+   so a slot holds a button or nothing and a thumb finds each in the same
+   place. The toolbar sets the pattern; headers and the dock follow it. */
+html[data-strip] {
+  --strip-slot: 44px;
+  --strip-slot-gap: 2px;
+}
+
+html[data-strip-tight] {
+  --strip-slot: 36px;
+}
+
+html[data-strip] .mobile-toolbar-btn,
+html[data-strip-phone] .mobile-header > *,
+html[data-strip] .mobile-sheet-dock .mobile-sheet-transport-btn,
+html[data-strip] .mobile-sheet-dock .mobile-sheet-dock-btn {
+  flex: none;
+  width: var(--strip-slot);
+  height: var(--strip-slot);
+  margin: 0;
+  border-radius: 50%;
+}
+
+/* The slots fill from the top: lyrics, favourite, menu, cast. The cast
+   button comes last because it is the one that can be absent. The badge
+   and the up-next chevron keep to the foot of the strip. */
+html[data-strip] .mobile-sheet-dock .mobile-sheet-dock-gap {
+  order: 1;
+}
+
+html[data-strip] .mobile-sheet-dock .mobile-sheet-badge {
+  order: 2;
+}
+
+html[data-strip] .mobile-sheet-dock > .mobile-sheet-dock-btn.hint,
+html[data-strip] .mobile-sheet-dock > .mobile-sheet-dock-spacer {
+  order: 3;
+}
+
+/* Everything standing in the strip is a column twice `--strip-axis` wide
+   from the screen edge, which centres it on the camera and the system's
+   status items rather than on the strip. */
+html[data-strip="right"] .mobile-sheet > .mobile-sheet-dock {
+  right: 0;
+  width: calc(var(--strip-axis) * 2);
+}
+
+html[data-strip="left"] .mobile-sheet > .mobile-sheet-dock {
+  left: 0;
+  width: calc(var(--strip-axis) * 2);
+}
+
+.mobile-sheet-dock-gap {
+  flex: 1 1 auto;
+}
+
+html[data-strip] .mobile-sheet-dock-end {
+  flex-direction: column-reverse;
+  gap: var(--strip-slot-gap);
+}
+
+html[data-strip] .mobile-sheet-dock .mobile-sheet-badge {
+  max-width: calc(100% - 12px);
+  margin-bottom: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The scroll body runs under the strip and keeps its content out of it
+   with padding: it clips at its own edge, and the art's shadow would stop
+   dead in a visible line where the strip begins. */
+html[data-strip="right"] .mobile-sheet {
+  padding-right: 0;
+}
+
+html[data-strip="left"] .mobile-sheet {
+  padding-left: 0;
+}
+
+html[data-strip] .mobile-sheet-header,
+html[data-strip] .mobile-sheet-body {
+  padding-left: calc(16px + var(--safe-left));
+  padding-right: calc(16px + var(--safe-right));
+}
+
+/* With no status bar above it the grabber would sit at the screen's top
+   edge, inside the band where a touch pulls the system's own overlays
+   down. It starts lower, and the art gives up the height. */
+html[data-strip-phone] .mobile-sheet-header {
+  padding-top: 30px;
+}
+
+html[data-strip-phone] .mobile-sheet-art {
+  --_art-size: clamp(
+    140px,
+    calc(100dvh - var(--safe-top) - var(--safe-bottom) - 324px),
+    calc(100vw - var(--safe-left) - var(--safe-right) - 32px)
+  );
+  max-width: var(--_art-size);
+}
+
+/* The toolbar stands in the strip under the system's items, and the
+   mini-player shrinks to a column at its foot: art inside a progress ring,
+   play and next. The list then has the page's whole height. */
+html[data-strip] .mobile-toolbar {
+  position: fixed;
+  top: calc(var(--strip-top) + 2px);
+  z-index: 40;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 0;
+  gap: var(--strip-slot-gap);
+}
+
+html[data-strip="right"] .mobile-toolbar,
+html[data-strip-phone][data-strip="right"] .mobile-header,
+html[data-strip="right"] .mobile-miniplayer {
+  left: auto;
+  right: 0;
+  width: calc(var(--strip-axis) * 2);
+}
+
+html[data-strip="left"] .mobile-toolbar,
+html[data-strip-phone][data-strip="left"] .mobile-header,
+html[data-strip="left"] .mobile-miniplayer {
+  left: 0;
+  right: auto;
+  width: calc(var(--strip-axis) * 2);
+}
+
+html[data-strip] .mobile-miniplayer-btn {
+  height: 42px;
+}
+
+html[data-strip] .mobile-root > .mobile-body {
+  padding-top: 6px;
+}
+
+html[data-strip] .mobile-root.with-mini > .mobile-body:not(.no-fade) {
+  padding-bottom: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+}
+
+html[data-strip] .mobile-root.with-mini > .mobile-body.no-fade {
+  padding-bottom: 0;
+}
+
+html[data-strip] .mobile-miniplayer {
+  align-items: center;
+  gap: 2px;
+  padding: 0 0 var(--safe-bottom);
+  border-top: 0;
+}
+
+html[data-strip] .mobile-miniplayer::before,
+html[data-strip] .mobile-miniplayer-bg {
+  display: none;
+}
+
+html[data-strip] .mobile-miniplayer-controls {
+  flex-direction: column;
+  gap: 0;
+}
+
+html[data-strip-tight] .mobile-miniplayer-btn:last-child {
+  display: none;
+}
+
+/* With no bar to rest on or slide out of, the sheet stays in place and
+   cross-fades with the strip's controls (mobile/useSheetDrag.ts). */
+html[data-strip] .mobile-sheet {
+  transform: none;
+  opacity: 0;
+  transition:
+    opacity 300ms cubic-bezier(0.2, 0.9, 0.2, 1),
+    --np-content-opacity 300ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+html[data-strip] .mobile-sheet.expanded {
+  opacity: 1;
+}
+
+.mobile-miniplayer-ring {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+}
+
+.mobile-miniplayer-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The line is the weight of the system's status ring further up the strip. */
+.mobile-miniplayer-ring path {
+  fill: none;
+  stroke-width: 3.7;
+  stroke-linecap: round;
+}
+
+.mobile-miniplayer-ring-rest {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+.mobile-miniplayer-ring-played {
+  stroke: rgb(var(--accent-r), var(--accent-g), var(--accent-b));
+}
+
+.mobile-miniplayer-ring .mobile-miniplayer-art {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+
+/* The outer screen is short as well as narrow: hold the suggestion card to
+   what leaves the text below it on screen, so the body never scrolls and
+   the card's shadow clears the body's top edge. */
+html[data-strip-phone] .mobile-suggestion-card {
+  --_card-size: min(
+    calc((100vw - var(--safe-left) - var(--safe-right)) * 0.8),
+    calc(100dvh - var(--safe-bottom) - 350px)
+  );
+}
+
+/* A screen's own header (back, title, actions) stands in the strip where
+   the toolbar does on the screens that have one. The page body runs under
+   the strip and pads its content out of it: a header fixed there has to
+   lie inside the body's box to survive the body's fade mask, and a cover
+   near the column's edge keeps its shadow. */
+html[data-strip-phone][data-strip="right"] .mobile-root {
+  padding-right: 0;
+}
+
+html[data-strip-phone][data-strip="left"] .mobile-root {
+  padding-left: 0;
+}
+
+html[data-strip-phone] .mobile-root > .mobile-body {
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+html[data-strip-phone] .mobile-header {
+  position: fixed;
+  top: calc(var(--strip-top) + 2px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--strip-slot-gap);
+  padding: 0;
+}
+
+/* A title's slot is as tall as a button's but the strip's full width,
+   which most one-word names fit. */
+html[data-strip-phone] .mobile-header > .mobile-header-title,
+html[data-strip-phone] .mobile-header > .mobile-header-title-wrap {
+  width: 100%;
+  border-radius: 0;
+}
+
+/* A title is a slot like any button; one that is sometimes empty goes
+   last, so the buttons after it never move. */
+html[data-strip-phone] .mobile-header > .mobile-header-title {
+  order: 1;
+}
+
+/* One line, cut off with an ellipsis: the dropdown under it shows the
+   name in full. */
+html[data-strip-phone] .mobile-header .mobile-header-title {
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+html[data-strip-phone] .mobile-header .mobile-header-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-strip-phone] .mobile-header .mobile-header-title > span:not(:first-child) {
+  flex: none;
+}
+
+/* A scrolling title has no room to scroll in: the album's name moves
+   into the screen, above the artist. */
+html[data-strip-phone] .mobile-header-title.marquee {
+  display: none;
+}
+
+.mobile-detail-title {
+  display: none;
+}
+
+html[data-strip-phone] .mobile-detail-title {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+}
+
+html[data-strip-phone] .mobile-detail-artist {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+html[data-strip-phone] .mobile-breadcrumb-dropdown {
+  position: fixed;
+  top: calc(var(--strip-top) + 8px);
+  transform: none;
+}
+
+html[data-strip-phone][data-strip="right"] .mobile-breadcrumb-dropdown {
+  left: auto;
+  right: calc(var(--strip-axis) * 2 + 4px);
+}
+
+html[data-strip-phone][data-strip="left"] .mobile-breadcrumb-dropdown {
+  left: calc(var(--strip-axis) * 2 + 4px);
+}
+
+/* With the mini-player out of its way the filter sheet takes the column's
+   whole height. */
+html[data-strip-phone] .mobile-filter-panel {
+  max-height: calc(100dvh - 20px);
+  min-height: calc(100dvh - 20px);
+}
+
+html[data-strip] .mobile-filter-panel.with-mini {
+  padding-bottom: calc(var(--safe-bottom) + 24px);
+}
+
+/* Two panes beside a strip: the landscape sheet's side padding clears it. */
+@media (pointer: coarse) and (min-width: 900px) and (min-height: 500px) and (orientation: landscape) {
+  /* The grabber leaves the top edge, which is a long reach on a screen
+     this size, for a spot just above the art it pulls down. That one is a
+     child of the scrolling body, in the art's own grid cell and lifted
+     clear of it: a handle positioned over the body from outside never
+     receives the drag. */
+  html[data-strip] .mobile-sheet-main:not(.lyrics-mode) {
+    --_np-art: min(
+      calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px),
+      calc(50vw - var(--safe-left) - 64px)
+    );
+  }
+
+  html[data-strip] .mobile-sheet-main:not(.lyrics-mode) .mobile-sheet-grab {
+    grid-area: art;
+    align-self: center;
+    justify-self: center;
+    display: flex;
+    justify-content: center;
+    width: var(--_np-art);
+    height: 26px;
+    padding-top: 10px;
+    transform: translateY(calc(var(--_np-art) / -2 - 13px));
+  }
+
+  html[data-strip]
+    .mobile-sheet:has(.mobile-sheet-main:not(.lyrics-mode))
+    > .mobile-sheet-header
+    .mobile-sheet-hint-bar {
+    visibility: hidden;
+  }
+
+  /* Lyrics keep the same book: the art holds its place on the first leaf
+     (same size and position as without lyrics, so it does not move when
+     they open) and the lyrics take the second, from the fold to the strip.
+     The first column runs 8px past the centre line so that, with the gap,
+     the second starts where the plain layout's does. */
+  html[data-strip] .mobile-sheet-main.lyrics-mode {
+    --_np-col: calc(50vw - var(--safe-left) - 64px);
+    --_np-art: min(calc(100dvh - var(--safe-top) - var(--safe-bottom) - 150px), var(--_np-col));
+    grid-template-columns: calc(50vw - var(--safe-left) - 32px) minmax(0, 1fr) 40px;
+    column-gap: 16px;
+  }
+
+  html[data-strip] .mobile-sheet-main.lyrics-mode .mobile-sheet-art {
+    --_art-size: var(--_np-art);
+    justify-self: start;
+    margin-left: calc((var(--_np-col) - var(--_np-art)) / 2);
+  }
+
+  /* The lines start on the title's left edge. */
+  html[data-strip] .mobile-sheet-main.lyrics-mode .lyrics-scroll {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  html[data-strip] .mobile-sheet-header,
+  html[data-strip] .mobile-sheet-body {
+    padding-left: calc(40px + var(--safe-left));
+    padding-right: calc(40px + var(--safe-right));
+  }
+}
+
+/* Two panes beside a strip: a bottom sheet takes only the half of the
+   screen on the strip's side, where the hand holding that edge reaches
+   it. On a folding screen that is one leaf, and the sheet stops at the
+   fold. */
+html[data-strip="right"]:not([data-strip-phone]) .mobile-action-sheet-backdrop,
+html[data-strip="right"]:not([data-strip-phone]) .mobile-filter-backdrop {
+  padding-left: calc(50vw + 8px);
+}
+
+html[data-strip="left"]:not([data-strip-phone]) .mobile-action-sheet-backdrop,
+html[data-strip="left"]:not([data-strip-phone]) .mobile-filter-backdrop {
+  padding-right: calc(50vw + 8px);
+}
+
+html[data-strip]:not([data-strip-phone]) .mobile-filter-backdrop {
+  padding-bottom: calc(8px + var(--safe-bottom));
+}
+
+html[data-strip]:not([data-strip-phone]) .mobile-filter-panel {
+  max-width: none;
+  max-height: calc(100dvh - var(--safe-bottom) - 28px);
+  border-radius: 16px;
+}
+
+/* Status items in a top corner (`html[data-corner]`, lib/devicePosture.ts):
+   the top safe area spans the width, but only the corner is drawn over.
+   The page's top bar rises into the free part, centred on the line the
+   system's items sit on, and stops short of them. */
+html[data-corner] .mobile-root {
+  padding-top: max(8px, calc(var(--corner-h) * 0.58 - 30px));
+}
+
+html[data-corner="right"] .mobile-toolbar {
+  padding-right: calc(12px + var(--corner-w));
+}
+
+html[data-corner="left"] .mobile-toolbar {
+  padding-left: calc(12px + var(--corner-w));
+}
+
+html[data-corner="right"] .mobile-header {
+  padding-right: calc(16px + var(--corner-w));
+}
+
+html[data-corner="left"] .mobile-header {
+  padding-left: calc(16px + var(--corner-w));
 }

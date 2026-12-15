@@ -4,6 +4,7 @@ import { usePlaybackStore } from "../stores/playbackStore";
 import { pushBackHandler } from "../lib/backHandler";
 import { useEdgeSwipeBack } from "./useEdgeSwipeBack";
 import { useMediaQuery, SPLIT_QUERY } from "../lib/useMediaQuery";
+import { useSideStrip } from "../lib/devicePosture";
 import MobileToolbar, { type MobileView } from "./MobileToolbar";
 import MobileGenreTree from "./MobileGenreTree";
 import MobileAlbumGrid from "./MobileAlbumGrid";
@@ -42,6 +43,7 @@ export default function MobileApp({ onOpenSettings }: Props) {
   // on `split` is about the content pane never being empty and the back
   // ladder bottoming out at the full library instead of the genre tree.
   const split = useMediaQuery(SPLIT_QUERY);
+  const sideStrip = useSideStrip();
   // Breadcrumb for "Go to Artist" from a playlist: back from that artist
   // grid returns to the playlist (matching the album-detail overlay's back)
   // instead of falling out to the genre tree. Tied to the artist name so a
@@ -396,8 +398,7 @@ export default function MobileApp({ onOpenSettings }: Props) {
   const renderBody = () => {
     if (detailAlbum) return <MobileAlbumDetail />;
 
-    if (view === "search" && searchQuery !== null)
-      return <MobileSearch onBack={closeSearch} />;
+    if (view === "search" && searchQuery !== null) return <MobileSearch onBack={closeSearch} />;
     if (view === "suggestion")
       return (
         <MobileSuggestion
@@ -453,8 +454,7 @@ export default function MobileApp({ onOpenSettings }: Props) {
 
   // Two-pane: the tab surface for the navigation pane…
   const renderNav = () => {
-    if (view === "search" && searchQuery !== null)
-      return <MobileSearch onBack={closeSearch} />;
+    if (view === "search" && searchQuery !== null) return <MobileSearch onBack={closeSearch} />;
     if (view === "artists") return <MobileArtistList onOpenSettings={onOpenSettings} />;
     if (view === "lists") return <MobileListsHub onOpenGrid={() => {}} />;
     return <MobileGenreTree onOpenSettings={onOpenSettings} />;
@@ -509,8 +509,15 @@ export default function MobileApp({ onOpenSettings }: Props) {
     <div ref={containerRef} className={rootClass}>
       {split ? (
         <>
-          <aside className="mobile-body mobile-nav-pane">
+          {/* In a side strip the toolbar is fixed there: outside the pane,
+              whose fade mask would otherwise paint it away. */}
+          {sideStrip && (
             <MobileToolbar view={view} onSelect={setView} onOpenSettings={onOpenSettings} />
+          )}
+          <aside className="mobile-body mobile-nav-pane">
+            {!sideStrip && (
+              <MobileToolbar view={view} onSelect={setView} onOpenSettings={onOpenSettings} />
+            )}
             {renderNav()}
           </aside>
           <div

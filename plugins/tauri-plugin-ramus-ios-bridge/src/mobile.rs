@@ -233,6 +233,14 @@ impl<R: Runtime> RamusIosBridge<R> {
         Ok(())
     }
 
+    /// Ask for the fold's state to be sent to the page again (a folding
+    /// phone's `ramus-hinge` page event). iOS only: Android has no handler.
+    pub fn report_hinge(&self) -> crate::Result<()> {
+        self.0
+            .run_mobile_plugin::<Empty>("reportHinge", Empty::default())?;
+        Ok(())
+    }
+
     /// Play a named haptic effect. iOS only: Android has no handler.
     pub fn haptic(&self, effect: &str, value: Option<f64>) -> crate::Result<()> {
         self.0.run_mobile_plugin::<Empty>(

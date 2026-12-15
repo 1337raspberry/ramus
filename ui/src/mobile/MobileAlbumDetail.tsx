@@ -143,6 +143,9 @@ export default function MobileAlbumDetail() {
             )}
           </div>
           <div className="mobile-detail-meta">
+            {/* Shown only where the header stands in a side strip, which
+                has no room for a title. */}
+            <div className="mobile-detail-title">{album.title}</div>
             <div
               className="mobile-detail-artist"
               onClick={() => loadAlbumsForArtistName(album.artistName)}

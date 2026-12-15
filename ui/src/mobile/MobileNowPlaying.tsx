@@ -10,6 +10,10 @@ import { useArtUrl } from "../lib/useArtUrl";
 import { useNowPlayingActions } from "../lib/useNowPlayingActions";
 import { useNowPlayingArtLoad } from "../lib/useNowPlayingArtLoad";
 import { haptic } from "../lib/haptics";
+import { setStage, usePosture, useSideStrip, useStage } from "../lib/devicePosture";
+import StageToggle from "./StageToggle";
+import StageVisualizer from "./StageVisualizer";
+import MiniProgressRing from "./MiniProgressRing";
 import { useSheetDrag } from "./useSheetDrag";
 import UpNextList from "./UpNextList";
 import WaveformSeekBar from "../components/WaveformSeekBar";
@@ -128,6 +132,18 @@ export default function MobileNowPlaying({
 
   const toggleLyrics = usePlaybackStore((s) => s.toggleLyrics);
   const showLyrics = usePlaybackStore((s) => s.showLyrics);
+  // Tabletop: a folding phone part open with one half stood up. The sheet
+  // keeps its controls on the flat half and gives the upright half to a
+  // stage: the art, the visualiser, or the lyrics while they are open. The
+  // lyrics regrid (art as a thumbnail, lyrics in the middle) is for a
+  // single screen, so it stays off here and the overlay moves to the stage.
+  const tabletop = usePosture() === "tabletop";
+  // On a screen with a side strip the lyrics, favourite and dock buttons
+  // run down it, leaving the transport row to the three playback buttons.
+  const sideStrip = useSideStrip();
+  const stage = useStage();
+  const fullScreenVisualizer = usePlaybackStore((s) => s.mobileVisualizerOpen);
+  const lyricsLayout = showLyrics && !tabletop;
   const [showEQ, setShowEQ] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -154,6 +170,7 @@ export default function MobileNowPlaying({
   const sheetBodyRef = useRef<HTMLDivElement>(null);
   const sheetHeaderRef = useRef<HTMLElement>(null);
   const heroArtRef = useRef<HTMLDivElement>(null);
+  const sheetGrabRef = useRef<HTMLDivElement>(null);
 
   useSheetDrag(
     {
@@ -161,6 +178,7 @@ export default function MobileNowPlaying({
       body: sheetBodyRef,
       header: sheetHeaderRef,
       heroArt: heroArtRef,
+      grab: sheetGrabRef,
       mini: miniRef,
       miniArt: miniArtRef,
     },
@@ -239,6 +257,71 @@ export default function MobileNowPlaying({
   const albumYear = year ? ` (${year})` : "";
   const hasUpNext = queue.length > queueIndex + 1;
 
+  const upNextHint =
+    hasUpNext && !showLyrics ? (
+      <button
+        type="button"
+        className="mobile-sheet-dock-btn hint"
+        onClick={peekUpNext}
+        aria-label="Show up next"
+      >
+        <IconChevronDown size={22} />
+      </button>
+    ) : (
+      /* Holds the chevron's slot so the menu button keeps its
+         position when there is nothing queued after this track. */
+      <span className="mobile-sheet-dock-spacer" aria-hidden="true" />
+    );
+
+  const miniArt = (
+    <button
+      ref={miniArtRef}
+      className={`mobile-miniplayer-art${sideStrip ? "" : " mobile-miniplayer-art-float"}`}
+      onClick={() => {
+        haptic("thud");
+        onExpand();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      aria-label="Open now playing"
+      style={sideStrip ? undefined : { width: 42, height: 42, top: 68, left: 14 }}
+    >
+      {artSrc && !artErr ? (
+        <img
+          src={artSrc}
+          alt=""
+          crossOrigin="anonymous"
+          onLoad={handleArtLoad}
+          onError={() => setArtErr(true)}
+        />
+      ) : (
+        <div className="mobile-miniplayer-art-ph">
+          <IconMusicNote size={18} />
+        </div>
+      )}
+    </button>
+  );
+
+  const lyricsButton = (
+    <button
+      className={`mobile-sheet-transport-btn secondary${showLyrics ? " active" : ""}`}
+      onClick={toggleLyrics}
+      aria-label={showLyrics ? "Hide lyrics" : "Show lyrics"}
+      aria-pressed={showLyrics}
+    >
+      <IconLyrics size={24} />
+    </button>
+  );
+  const favButton = (
+    <button
+      className={`mobile-sheet-transport-btn secondary${trackFav ? " active" : ""}`}
+      onClick={handleTrackFavToggle}
+      aria-label={trackFav ? "Remove track favourite" : "Favourite track"}
+      aria-pressed={trackFav}
+    >
+      {trackFav ? <IconStarFilled size={22} /> : <IconStarEmpty size={22} />}
+    </button>
+  );
+
   return (
     <>
       {/* Mini-player: always mounted to keep the waveform offscreen shape
@@ -248,105 +331,140 @@ export default function MobileNowPlaying({
           <UltraBlurBackground colors={sheetBlurColors} />
           <div className="mobile-miniplayer-darken" style={{ background: "rgba(0,0,0,0.3)" }} />
         </div>
-        <div className="mobile-miniplayer-hint" style={{ paddingTop: 10 }}>
-          <div className="mobile-miniplayer-hint-pill" style={{ width: 50 }} />
-        </div>
-        <div className="mobile-miniplayer-bar" style={{ padding: "4px 14px 4px", gap: 0 }}>
-          <div className="mobile-miniplayer-info">
-            <MarqueeText className="mobile-miniplayer-title" replayKey={expanded}>
-              {track.title}
-            </MarqueeText>
-            {/* Prefer the track artist: on a compilation the album artist is
-                "Various Artists", which says nothing about what is playing. The
-                expanded sheet has room for both. */}
-            <div className="mobile-miniplayer-artist">{track.trackArtist || track.artistName}</div>
-          </div>
-          <div
-            className="mobile-miniplayer-controls"
-            onClick={(e) => e.stopPropagation()}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <button
-              className="mobile-miniplayer-btn"
-              onClick={() => transportTap(previousTrack)}
-              aria-label="Previous"
+        {sideStrip ? (
+          <>
+            <MiniProgressRing>{miniArt}</MiniProgressRing>
+            <div
+              className="mobile-miniplayer-controls"
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
             >
-              <IconSkipBack size={22} />
-            </button>
-            <button
-              className="mobile-miniplayer-btn"
-              onClick={() => transportTap(togglePlayPause)}
-              aria-label={isPlaying ? "Pause" : "Play"}
-            >
-              {isPlaying ? <IconPause size={26} /> : <IconPlay size={26} />}
-            </button>
-            <button
-              className="mobile-miniplayer-btn"
-              onClick={() => transportTap(nextTrack)}
-              aria-label="Next"
-            >
-              <IconSkipForward size={22} />
-            </button>
-          </div>
-        </div>
-        <div
-          className="mobile-miniplayer-wave"
-          style={{
-            paddingTop: 0,
-            paddingLeft: 64,
-            paddingRight: 14,
-          }}
-        >
-          <div style={{ height: 42 }}>
-            <WaveformSeekBar />
-          </div>
-        </div>
-        <button
-          ref={miniArtRef}
-          className="mobile-miniplayer-art mobile-miniplayer-art-float"
-          onClick={() => {
-            haptic("thud");
-            onExpand();
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          aria-label="Open now playing"
-          style={{ width: 42, height: 42, top: 68, left: 14 }}
-        >
-          {artSrc && !artErr ? (
-            <img
-              src={artSrc}
-              alt=""
-              crossOrigin="anonymous"
-              onLoad={handleArtLoad}
-              onError={() => setArtErr(true)}
-            />
-          ) : (
-            <div className="mobile-miniplayer-art-ph">
-              <IconMusicNote size={18} />
+              <button
+                className="mobile-miniplayer-btn"
+                onClick={() => transportTap(togglePlayPause)}
+                aria-label={isPlaying ? "Pause" : "Play"}
+              >
+                {isPlaying ? <IconPause size={26} /> : <IconPlay size={26} />}
+              </button>
+              <button
+                className="mobile-miniplayer-btn"
+                onClick={() => transportTap(nextTrack)}
+                aria-label="Next"
+              >
+                <IconSkipForward size={22} />
+              </button>
             </div>
-          )}
-        </button>
+          </>
+        ) : (
+          <>
+            <div className="mobile-miniplayer-hint" style={{ paddingTop: 10 }}>
+              <div className="mobile-miniplayer-hint-pill" style={{ width: 50 }} />
+            </div>
+            <div className="mobile-miniplayer-bar" style={{ padding: "4px 14px 4px", gap: 0 }}>
+              <div className="mobile-miniplayer-info">
+                <MarqueeText className="mobile-miniplayer-title" replayKey={expanded}>
+                  {track.title}
+                </MarqueeText>
+                {/* Prefer the track artist: on a compilation the album artist is
+                    "Various Artists", which says nothing about what is playing. The
+                    expanded sheet has room for both. */}
+                <div className="mobile-miniplayer-artist">
+                  {track.trackArtist || track.artistName}
+                </div>
+              </div>
+              <div
+                className="mobile-miniplayer-controls"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  className="mobile-miniplayer-btn"
+                  onClick={() => transportTap(previousTrack)}
+                  aria-label="Previous"
+                >
+                  <IconSkipBack size={22} />
+                </button>
+                <button
+                  className="mobile-miniplayer-btn"
+                  onClick={() => transportTap(togglePlayPause)}
+                  aria-label={isPlaying ? "Pause" : "Play"}
+                >
+                  {isPlaying ? <IconPause size={26} /> : <IconPlay size={26} />}
+                </button>
+                <button
+                  className="mobile-miniplayer-btn"
+                  onClick={() => transportTap(nextTrack)}
+                  aria-label="Next"
+                >
+                  <IconSkipForward size={22} />
+                </button>
+              </div>
+            </div>
+            <div
+              className="mobile-miniplayer-wave"
+              style={{
+                paddingTop: 0,
+                paddingLeft: 64,
+                paddingRight: 14,
+              }}
+            >
+              <div style={{ height: 42 }}>
+                <WaveformSeekBar />
+              </div>
+            </div>
+            {miniArt}
+          </>
+        )}
       </div>
 
       {/* Expanded sheet — always mounted, visibility controlled by CSS */}
-      <div ref={sheetRef} className={`mobile-sheet${expanded ? " expanded" : ""}`}>
+      <div
+        ref={sheetRef}
+        className={`mobile-sheet${expanded ? " expanded" : ""}${tabletop ? " tabletop" : ""}`}
+      >
         <div className="mobile-sheet-bg">
           <UltraBlurBackground colors={sheetBlurColors} />
         </div>
+        {tabletop && (
+          <div className="mobile-sheet-stage">
+            {showLyrics ? (
+              <LyricsOverlay />
+            ) : stage === "visualizer" ? (
+              // The native visualiser is placed over this element, above
+              // the page, so it is mounted only while the open sheet
+              // shows it.
+              expanded && !fullScreenVisualizer && <StageVisualizer onTap={() => setStage("art")} />
+            ) : (
+              <div className="mobile-sheet-stage-art">
+                {artSrc && !artErr ? (
+                  <img src={artSrc} alt="" draggable={false} />
+                ) : (
+                  <IconMusicNote size={64} />
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <header ref={sheetHeaderRef} className="mobile-sheet-header">
           <div className="mobile-sheet-hint-bar" />
+          {tabletop && !showLyrics && <StageToggle />}
         </header>
         <div
-          className={`mobile-sheet-body${showLyrics ? " lyrics-active" : ""}`}
+          className={`mobile-sheet-body${lyricsLayout ? " lyrics-active" : ""}`}
           ref={sheetBodyRef}
         >
-          <div className={`mobile-sheet-main${showLyrics ? " lyrics-mode" : ""}`}>
+          <div className={`mobile-sheet-main${lyricsLayout ? " lyrics-mode" : ""}`}>
             {/* Renders nothing unless the link is struggling, and then the
                 art absorbs the row (it's the only flexible item on the
                 page). Suppressed in lyrics mode, which regrids this
                 container to CSS grid where an extra child would take a
                 cell of its own. */}
-            {!showLyrics && <PlaybackQualityNotice onOpenSettings={onOpenSettings} />}
+            {!lyricsLayout && <PlaybackQualityNotice onOpenSettings={onOpenSettings} />}
+            {/* Shown only by the layouts that move the grabber off the top
+                edge (styles.css); it shares the art's grid cell there. */}
+            <div ref={sheetGrabRef} className="mobile-sheet-grab" aria-hidden="true">
+              <div className="mobile-sheet-hint-bar" />
+            </div>
             <div ref={heroArtRef} className="mobile-sheet-art">
               {artSrc && !artErr ? (
                 <img
@@ -369,7 +487,7 @@ export default function MobileNowPlaying({
                 thumbnail and the overlay takes the whole middle row. The
                 art <img> stays mounted so palette extraction keeps
                 working across track changes while lyrics are open. */}
-            <LyricsOverlay />
+            {!tabletop && <LyricsOverlay />}
 
             <MarqueeText className="mobile-sheet-title" replayKey={expanded}>
               {track.title}
@@ -377,7 +495,7 @@ export default function MobileNowPlaying({
             <div className="mobile-sheet-artist">
               {hasTrackArtist ? `${track.artistName} (${track.trackArtist})` : track.artistName}
             </div>
-            {showLyrics && (
+            {lyricsLayout && (
               <button
                 className="mobile-lyrics-exit"
                 onClick={toggleLyrics}
@@ -407,14 +525,7 @@ export default function MobileNowPlaying({
             </div>
 
             <div className="mobile-sheet-transport">
-              <button
-                className={`mobile-sheet-transport-btn secondary${showLyrics ? " active" : ""}`}
-                onClick={toggleLyrics}
-                aria-label={showLyrics ? "Hide lyrics" : "Show lyrics"}
-                aria-pressed={showLyrics}
-              >
-                <IconLyrics size={24} />
-              </button>
+              {!sideStrip && lyricsButton}
               <button
                 className="mobile-sheet-transport-btn"
                 onClick={() => transportTap(previousTrack)}
@@ -436,14 +547,7 @@ export default function MobileNowPlaying({
               >
                 <IconNext size={34} />
               </button>
-              <button
-                className={`mobile-sheet-transport-btn secondary${trackFav ? " active" : ""}`}
-                onClick={handleTrackFavToggle}
-                aria-label={trackFav ? "Remove track favourite" : "Favourite track"}
-                aria-pressed={trackFav}
-              >
-                {trackFav ? <IconStarFilled size={22} /> : <IconStarEmpty size={22} />}
-              </button>
+              {!sideStrip && favButton}
             </div>
 
             <div className="mobile-sheet-bottom">
@@ -474,19 +578,14 @@ export default function MobileNowPlaying({
         {/* Pinned dock — a sibling of the scroll body, so its contents stay
             on screen no matter how tall the track's genre list grows. */}
         <div className="mobile-sheet-dock">
-          {hasUpNext && !showLyrics ? (
-            <button
-              type="button"
-              className="mobile-sheet-dock-btn hint"
-              onClick={peekUpNext}
-              aria-label="Show up next"
-            >
-              <IconChevronDown size={22} />
-            </button>
+          {sideStrip ? (
+            <>
+              {lyricsButton}
+              {favButton}
+              <span className="mobile-sheet-dock-gap" aria-hidden="true" />
+            </>
           ) : (
-            /* Holds the chevron's slot so the menu button keeps its
-               position when there is nothing queued after this track. */
-            <span className="mobile-sheet-dock-spacer" aria-hidden="true" />
+            upNextHint
           )}
           {casting ? (
             <CastingLine className="mobile-sheet-badge mobile-sheet-casting" />
@@ -505,6 +604,7 @@ export default function MobileNowPlaying({
               <IconMoreDots size={22} />
             </button>
           </div>
+          {sideStrip && upNextHint}
         </div>
       </div>
       {showMenu &&

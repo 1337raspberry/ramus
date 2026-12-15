@@ -1774,6 +1774,7 @@ pub fn run() {
             // platform
             commands::platform::dismiss_keyboard,
             commands::platform::haptic,
+            commands::platform::report_hinge,
             commands::platform::show_native_search_bar,
             commands::platform::hide_native_search_bar,
             commands::platform::set_visualizer_presentation,
